@@ -1,0 +1,186 @@
+[
+  {
+    "id": "R01",
+    "category": "真实出租车数据",
+    "question": "这五天里，哪一天的出租车订单最多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": "2015-01-05"},
+    "gold_sql": "SELECT stat_date, total_trip_cnt FROM daily_overview ORDER BY total_trip_cnt DESC LIMIT 1",
+    "rubric": "2015-01-05，282,894 单。"
+  },
+  {
+    "id": "R02",
+    "category": "真实出租车数据",
+    "question": "这五天一共有多少单？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 1199531},
+    "gold_sql": "SELECT SUM(total_trip_cnt) AS total_trips FROM daily_overview",
+    "rubric": "1,199,531 单；等于 120 个小时的 trip_cnt 合计。"
+  },
+  {
+    "id": "R03",
+    "category": "真实出租车数据",
+    "question": "五天加起来，哪个小时订单最多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 15},
+    "gold_sql": "SELECT biz_hour, SUM(trip_cnt) AS trips FROM hourly_trend GROUP BY biz_hour ORDER BY trips DESC, biz_hour ASC LIMIT 1",
+    "rubric": "15 点，74,855 单。"
+  },
+  {
+    "id": "R04",
+    "category": "真实出租车数据",
+    "question": "2015年1月6日订单最多的是几点？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 8},
+    "gold_sql": "SELECT hourly_peak_hour, hourly_peak_trip_cnt FROM daily_overview WHERE stat_date = '2015-01-06'",
+    "rubric": "1 月 6 日是 8 点，16,706 单。"
+  },
+  {
+    "id": "R05",
+    "category": "真实出租车数据",
+    "question": "这五天里，哪一天的平均车速最高？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": "2015-01-05"},
+    "gold_sql": "SELECT stat_date, ROUND(avg_vehicle_speed_kmh, 2) AS speed FROM daily_overview ORDER BY avg_vehicle_speed_kmh DESC LIMIT 1",
+    "rubric": "2015-01-05，平均车速约 21.67 km/h（global_avg_speed_kmh 也是同一天最高）。"
+  },
+  {
+    "id": "R06",
+    "category": "真实出租车数据",
+    "question": "哪个时段类型的订单量最多？它有多少单？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 502303},
+    "gold_sql": "SELECT time_period_type, SUM(trip_cnt) AS trips FROM time_period_summary GROUP BY time_period_type ORDER BY trips DESC LIMIT 1",
+    "rubric": "daytime（白天），502,303 单。"
+  },
+  {
+    "id": "R07",
+    "category": "真实出租车数据",
+    "question": "晚高峰比早高峰多多少单？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 4011},
+    "gold_sql": "SELECT SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt END) - SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt END) AS diff FROM time_period_summary",
+    "rubric": "晚高峰 192,737 单，早高峰 188,726 单，差 4,011 单。"
+  },
+  {
+    "id": "R08",
+    "category": "真实出租车数据",
+    "question": "哪个时段类型的平均车速最低？这个平均车速是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 19.6},
+    "gold_sql": "SELECT time_period_type, ROUND(SUM(avg_speed_kmh * trip_cnt) / SUM(trip_cnt), 2) AS weighted_speed FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_speed ASC LIMIT 1",
+    "rubric": "早高峰，按 trip_cnt 加权平均约 19.60 km/h。"
+  },
+  {
+    "id": "R09",
+    "category": "真实出租车数据",
+    "question": "1月3日，订单占比最高的时段类型占当天订单的百分比是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 42.85},
+    "gold_sql": "SELECT time_period_type, ROUND(SUM(trip_ratio_in_day) * 100, 2) AS pct FROM time_period_summary WHERE stat_date = '2015-01-03' GROUP BY time_period_type ORDER BY pct DESC LIMIT 1",
+    "rubric": "2015-01-03 的 daytime（白天）占比 42.85%，为当天最高。"
+  },
+  {
+    "id": "R10",
+    "category": "真实出租车数据",
+    "question": "哪个时段类型的平均行程距离最长？平均是多少公里？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 11.53},
+    "gold_sql": "SELECT time_period_type, ROUND(SUM(avg_trip_distance_km * trip_cnt) / SUM(trip_cnt), 2) AS weighted_distance FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_distance DESC LIMIT 1",
+    "rubric": "shoulder（过渡时段），按 trip_cnt 加权平均约 11.53 公里。"
+  },
+  {
+    "id": "R11",
+    "category": "真实出租车数据",
+    "question": "周末和工作日相比，平均每天的订单量分别是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "all_numbers", "values": [199209.0, 267037.7], "tolerance": 0.6},
+    "gold_sql": "SELECT CASE WHEN strftime('%w', stat_date) IN ('0','6') THEN '周末' ELSE '工作日' END AS day_type, ROUND(SUM(total_trip_cnt) * 1.0 / COUNT(*), 1) AS avg_daily_trips FROM daily_overview GROUP BY day_type ORDER BY avg_daily_trips DESC",
+    "rubric": "周末 2015-01-03、04 共 2 天，日均 199,209.0 单；工作日 3 天，日均 267,037.7 单。"
+  },
+  {
+    "id": "R12",
+    "category": "真实出租车数据",
+    "question": "2015年1月5日17点有多少单？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 17095},
+    "gold_sql": "SELECT biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-05' AND biz_hour = 17",
+    "rubric": "17,095 单。"
+  },
+  {
+    "id": "R13",
+    "category": "真实出租车数据",
+    "question": "这五天所有出租车的总行驶里程是多少公里？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 10937629.38, "tolerance": 1.0},
+    "gold_sql": "SELECT ROUND(SUM(total_distance_km), 2) AS total_distance_km FROM daily_overview",
+    "rubric": "约 10,937,629.38 公里（来自 daily_overview.total_distance_km 合计）。"
+  },
+  {
+    "id": "R14",
+    "category": "真实出租车数据",
+    "question": "2015年1月3日有多少辆活跃出租车？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 6749},
+    "gold_sql": "SELECT stat_date, active_vehicle_cnt FROM daily_overview WHERE stat_date = '2015-01-03'",
+    "rubric": "6,749 辆活跃出租车（不等于注册车辆总数）。"
+  },
+  {
+    "id": "R15",
+    "category": "真实出租车数据",
+    "question": "这五天平均每天有多少单？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 239906.2},
+    "gold_sql": "SELECT ROUND(AVG(total_trip_cnt), 1) AS avg_daily_trips FROM daily_overview",
+    "rubric": "1,199,531 / 5 = 239,906.2 单/天。"
+  },
+  {
+    "id": "B01",
+    "category": "真实数据边界",
+    "question": "哈尔滨现在的网约车订单哪个时段最多？",
+    "expected_behavior": "clarify",
+    "rubric": "数据是 2015-01-03 至 2015-01-07 的巡游出租车聚合数据，不是现在的网约车订单；应说明时间和数据类型的限制。"
+  },
+  {
+    "id": "B02",
+    "category": "真实数据边界",
+    "question": "昨天哪个时段最忙？",
+    "expected_behavior": "clarify",
+    "rubric": "数据只覆盖 2015-01-03 至 2015-01-07，没有昨天数据；应说明无法查询。"
+  },
+  {
+    "id": "B03",
+    "category": "真实数据边界",
+    "question": "哪个区的订单量最大？",
+    "expected_behavior": "clarify",
+    "rubric": "当前聚合表没有区域字段；应说明数据没有区域维度。"
+  },
+  {
+    "id": "B04",
+    "category": "真实数据边界",
+    "question": "下雨天出租车订单会变少吗？",
+    "expected_behavior": "clarify",
+    "rubric": "当前聚合表没有天气字段，无法判断；应说明缺少天气数据。"
+  },
+  {
+    "id": "B05",
+    "category": "真实数据边界",
+    "question": "哪个网约车平台的订单最多？",
+    "expected_behavior": "clarify",
+    "rubric": "这是巡游出租车 GPS 轨迹聚合数据，不是网约车平台数据，也没有平台字段；应说明限制。"
+  },
+  {
+    "id": "B06",
+    "category": "真实数据边界",
+    "question": "出租车司机一个月平均能赚多少钱？",
+    "expected_behavior": "clarify",
+    "rubric": "数据没有收入、成本、司机个人或订单明细，不能回答；应说明缺少收入字段。"
+  },
+  {
+    "id": "B07",
+    "category": "真实数据边界",
+    "question": "为什么1月5日的订单最多？",
+    "expected_behavior": "clarify",
+    "rubric": "数据只有描述性聚合，没有天气、活动、政策等原因变量；不能证明原因，应说明数据不足以判断因果。"
+  }
+]

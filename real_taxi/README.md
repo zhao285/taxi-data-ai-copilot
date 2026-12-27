@@ -49,6 +49,17 @@ python real_taxi\load_real_taxi.py
 
 ## 尚未完成
 
-- 真实数据版 schema/提示词、问题集、评测和界面；
-- 真实数据版的歧义与边界行为验证；
+- 真实数据版界面（目前可用 Python 调用 `real_taxi.assistant.ask_real_taxi` 和 `real_taxi.eval_real` 跑评测）；
+- 尚未做真实用户测试；
 - 是否正式作为作品集主数据（需要用户确认接受“出租车而非网约车”）。
+
+## 已完成：真实数据问答评测
+
+`real_taxi/prompts/real_taxi_v1.txt` 是针对这 5 张真实聚合表的提示词；`real_taxi/eval_cases.json` 有 22 道题（15 道可回答 + 7 道边界），`python real_taxi\eval_real.py` 可复现：
+
+- 可回答题自动初筛：15 / 15；
+- 应澄清/越界题：7 / 7 输出 CLARIFY；
+- 误澄清 0，边界题误执行 SQL 0；
+- 平均单题 API 耗时 1.19 秒，22 题共 48,700 tokens。
+
+这仍是小样本、单模型、单次运行的试点结果，不能外推到真实业务准确率。详见 `real_taxi/EVAL_REPORT.md`。

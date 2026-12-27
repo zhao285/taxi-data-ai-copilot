@@ -1,0 +1,913 @@
+{
+  "run_at": "2026-12-27T16:21:53",
+  "model": "deepseek-flash",
+  "dataset": "real_taxi: Harbin taxi aggregates 2015-01-03..2015-01-07",
+  "prompt": "real_taxi/prompts/real_taxi_v1.txt",
+  "total": 22,
+  "sql_expected": 15,
+  "sql_auto_passed": 15,
+  "clarify_expected": 7,
+  "clarify_response_count": 7,
+  "over_clarified": 0,
+  "wrong_sql_for_clarify": 0,
+  "avg_seconds": 1.19,
+  "total_tokens": 48700,
+  "records": [
+    {
+      "id": "R01",
+      "category": "真实出租车数据",
+      "question": "这五天里，哪一天的出租车订单最多？",
+      "expected_behavior": "sql",
+      "rubric": "2015-01-05，282,894 单。",
+      "response_type": "sql",
+      "sql": "SELECT stat_date, total_trip_cnt FROM daily_overview ORDER BY total_trip_cnt DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT stat_date, total_trip_cnt FROM daily_overview ORDER BY total_trip_cnt DESC LIMIT 1;",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "total_trip_cnt": 282894
+        }
+      ],
+      "error": null,
+      "seconds": 0.94,
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 2113,
+        "total_tokens": 2140,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2113
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R02",
+      "category": "真实出租车数据",
+      "question": "这五天一共有多少单？",
+      "expected_behavior": "sql",
+      "rubric": "1,199,531 单；等于 120 个小时的 trip_cnt 合计。",
+      "response_type": "sql",
+      "sql": "SELECT SUM(total_trip_cnt) AS total_trips FROM daily_overview",
+      "message": null,
+      "raw": "SQL: SELECT SUM(total_trip_cnt) AS total_trips FROM daily_overview;",
+      "result": [
+        {
+          "total_trips": 1199531
+        }
+      ],
+      "error": null,
+      "seconds": 0.65,
+      "usage": {
+        "completion_tokens": 19,
+        "prompt_tokens": 2109,
+        "total_tokens": 2128,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 189
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R03",
+      "category": "真实出租车数据",
+      "question": "五天加起来，哪个小时订单最多？",
+      "expected_behavior": "sql",
+      "rubric": "15 点，74,855 单。",
+      "response_type": "sql",
+      "sql": "SELECT biz_hour, SUM(trip_cnt) AS total_trips FROM hourly_trend GROUP BY biz_hour ORDER BY total_trips DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT biz_hour, SUM(trip_cnt) AS total_trips FROM hourly_trend GROUP BY biz_hour ORDER BY total_trips DESC LIMIT 1;",
+      "result": [
+        {
+          "biz_hour": 15,
+          "total_trips": 74855
+        }
+      ],
+      "error": null,
+      "seconds": 0.93,
+      "usage": {
+        "completion_tokens": 78,
+        "prompt_tokens": 2111,
+        "total_tokens": 2189,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 41,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 191
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R04",
+      "category": "真实出租车数据",
+      "question": "2015年1月6日订单最多的是几点？",
+      "expected_behavior": "sql",
+      "rubric": "1 月 6 日是 8 点，16,706 单。",
+      "response_type": "sql",
+      "sql": "SELECT biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-06' ORDER BY trip_cnt DESC, biz_hour ASC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-06' ORDER BY trip_cnt DESC, biz_hour ASC LIMIT 1;",
+      "result": [
+        {
+          "biz_hour": 8,
+          "trip_cnt": 16706
+        }
+      ],
+      "error": null,
+      "seconds": 1.0,
+      "usage": {
+        "completion_tokens": 41,
+        "prompt_tokens": 2115,
+        "total_tokens": 2156,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R05",
+      "category": "真实出租车数据",
+      "question": "这五天里，哪一天的平均车速最高？",
+      "expected_behavior": "sql",
+      "rubric": "2015-01-05，平均车速约 21.67 km/h（global_avg_speed_kmh 也是同一天最高）。",
+      "response_type": "sql",
+      "sql": "SELECT stat_date, avg_vehicle_speed_kmh, global_avg_speed_kmh FROM daily_overview ORDER BY avg_vehicle_speed_kmh DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT stat_date, avg_vehicle_speed_kmh, global_avg_speed_kmh FROM daily_overview ORDER BY avg_vehicle_speed_kmh DESC LIMIT 1;",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "avg_vehicle_speed_kmh": 21.6651363592146,
+          "global_avg_speed_kmh": 21.787260563666607
+        }
+      ],
+      "error": null,
+      "seconds": 3.18,
+      "usage": {
+        "completion_tokens": 437,
+        "prompt_tokens": 2113,
+        "total_tokens": 2550,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 393,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 193
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R06",
+      "category": "真实出租车数据",
+      "question": "哪个时段类型的订单量最多？它有多少单？",
+      "expected_behavior": "sql",
+      "rubric": "daytime（白天），502,303 单。",
+      "response_type": "sql",
+      "sql": "SELECT time_period_type, SUM(trip_cnt) AS total_trips FROM time_period_summary GROUP BY time_period_type ORDER BY total_trips DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT time_period_type, SUM(trip_cnt) AS total_trips FROM time_period_summary GROUP BY time_period_type ORDER BY total_trips DESC LIMIT 1;",
+      "result": [
+        {
+          "time_period_type": "daytime",
+          "total_trips": 502303
+        }
+      ],
+      "error": null,
+      "seconds": 0.92,
+      "usage": {
+        "completion_tokens": 74,
+        "prompt_tokens": 2114,
+        "total_tokens": 2188,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 33,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 194
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R07",
+      "category": "真实出租车数据",
+      "question": "晚高峰比早高峰多多少单？",
+      "expected_behavior": "sql",
+      "rubric": "晚高峰 192,737 单，早高峰 188,726 单，差 4,011 单。",
+      "response_type": "sql",
+      "sql": "SELECT SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) - SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS diff_trips, SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) AS evening_peak_trips, SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS morning_peak_trips FROM time_period_summary WHERE time_period_type IN ('morning_peak', 'evening_peak')",
+      "message": null,
+      "raw": "SQL: SELECT SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) - SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS diff_trips, SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) AS evening_peak_trips, SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS morning_peak_trips FROM time_period_summary WHERE time_period_type IN ('morning_peak', 'evening_peak');",
+      "result": [
+        {
+          "diff_trips": 4011,
+          "evening_peak_trips": 192737,
+          "morning_peak_trips": 188726
+        }
+      ],
+      "error": null,
+      "seconds": 1.35,
+      "usage": {
+        "completion_tokens": 171,
+        "prompt_tokens": 2112,
+        "total_tokens": 2283,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 32,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 192
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R08",
+      "category": "真实出租车数据",
+      "question": "哪个时段类型的平均车速最低？这个平均车速是多少？",
+      "expected_behavior": "sql",
+      "rubric": "早高峰，按 trip_cnt 加权平均约 19.60 km/h。",
+      "response_type": "sql",
+      "sql": "SELECT time_period_type, SUM(avg_speed_kmh * trip_cnt) / SUM(trip_cnt) AS weighted_avg_speed_kmh FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_speed_kmh ASC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT time_period_type, SUM(avg_speed_kmh * trip_cnt) / SUM(trip_cnt) AS weighted_avg_speed_kmh FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_speed_kmh ASC LIMIT 1;",
+      "result": [
+        {
+          "time_period_type": "morning_peak",
+          "weighted_avg_speed_kmh": 19.60209199516357
+        }
+      ],
+      "error": null,
+      "seconds": 2.16,
+      "usage": {
+        "completion_tokens": 216,
+        "prompt_tokens": 2115,
+        "total_tokens": 2331,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 152,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R09",
+      "category": "真实出租车数据",
+      "question": "1月3日，订单占比最高的时段类型占当天订单的百分比是多少？",
+      "expected_behavior": "sql",
+      "rubric": "2015-01-03 的 daytime（白天）占比 42.85%，为当天最高。",
+      "response_type": "sql",
+      "sql": "SELECT time_period_type, trip_ratio_in_day * 100 AS trip_percent FROM time_period_summary WHERE stat_date = '2015-01-03' ORDER BY trip_ratio_in_day DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT time_period_type, trip_ratio_in_day * 100 AS trip_percent FROM time_period_summary WHERE stat_date = '2015-01-03' ORDER BY trip_ratio_in_day DESC LIMIT 1;",
+      "result": [
+        {
+          "time_period_type": "daytime",
+          "trip_percent": 42.850681402528956
+        }
+      ],
+      "error": null,
+      "seconds": 1.0,
+      "usage": {
+        "completion_tokens": 110,
+        "prompt_tokens": 2120,
+        "total_tokens": 2230,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 58,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 200
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R10",
+      "category": "真实出租车数据",
+      "question": "哪个时段类型的平均行程距离最长？平均是多少公里？",
+      "expected_behavior": "sql",
+      "rubric": "shoulder（过渡时段），按 trip_cnt 加权平均约 11.53 公里。",
+      "response_type": "sql",
+      "sql": "SELECT time_period_type, ROUND(SUM(avg_trip_distance_km * trip_cnt) / SUM(trip_cnt), 2) AS weighted_avg_distance_km FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_distance_km DESC LIMIT 1",
+      "message": null,
+      "raw": "SQL: SELECT time_period_type, ROUND(SUM(avg_trip_distance_km * trip_cnt) / SUM(trip_cnt), 2) AS weighted_avg_distance_km FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_distance_km DESC LIMIT 1;",
+      "result": [
+        {
+          "time_period_type": "shoulder",
+          "weighted_avg_distance_km": 11.53
+        }
+      ],
+      "error": null,
+      "seconds": 1.61,
+      "usage": {
+        "completion_tokens": 205,
+        "prompt_tokens": 2115,
+        "total_tokens": 2320,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 139,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R11",
+      "category": "真实出租车数据",
+      "question": "周末和工作日相比，平均每天的订单量分别是多少？",
+      "expected_behavior": "sql",
+      "rubric": "周末 2015-01-03、04 共 2 天，日均 199,209.0 单；工作日 3 天，日均 267,037.7 单。",
+      "response_type": "sql",
+      "sql": "SELECT CASE WHEN strftime('%w', stat_date) IN ('0','6') THEN 'weekend' ELSE 'weekday' END AS day_type, COUNT(*) AS days, SUM(total_trip_cnt) AS total_trips, ROUND(SUM(total_trip_cnt) * 1.0 / COUNT(*), 2) AS avg_daily_trips FROM daily_overview GROUP BY day_type ORDER BY day_type",
+      "message": null,
+      "raw": "SQL: SELECT CASE WHEN strftime('%w', stat_date) IN ('0','6') THEN 'weekend' ELSE 'weekday' END AS day_type, COUNT(*) AS days, SUM(total_trip_cnt) AS total_trips, ROUND(SUM(total_trip_cnt) * 1.0 / COUNT(*), 2) AS avg_daily_trips FROM daily_overview GROUP BY day_type ORDER BY day_type;",
+      "result": [
+        {
+          "day_type": "weekday",
+          "days": 3,
+          "total_trips": 801113,
+          "avg_daily_trips": 267037.67
+        },
+        {
+          "day_type": "weekend",
+          "days": 2,
+          "total_trips": 398418,
+          "avg_daily_trips": 199209.0
+        }
+      ],
+      "error": null,
+      "seconds": 1.27,
+      "usage": {
+        "completion_tokens": 118,
+        "prompt_tokens": 2115,
+        "total_tokens": 2233,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 27,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R12",
+      "category": "真实出租车数据",
+      "question": "2015年1月5日17点有多少单？",
+      "expected_behavior": "sql",
+      "rubric": "17,095 单。",
+      "response_type": "sql",
+      "sql": "SELECT stat_date, biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-05' AND biz_hour = 17",
+      "message": null,
+      "raw": "SQL: SELECT stat_date, biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-05' AND biz_hour = 17;",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "biz_hour": 17,
+          "trip_cnt": 17095
+        }
+      ],
+      "error": null,
+      "seconds": 1.27,
+      "usage": {
+        "completion_tokens": 81,
+        "prompt_tokens": 2115,
+        "total_tokens": 2196,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 44,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R13",
+      "category": "真实出租车数据",
+      "question": "这五天所有出租车的总行驶里程是多少公里？",
+      "expected_behavior": "sql",
+      "rubric": "约 10,937,629.38 公里（来自 daily_overview.total_distance_km 合计）。",
+      "response_type": "sql",
+      "sql": "SELECT SUM(total_distance_km) AS total_distance_km FROM daily_overview",
+      "message": null,
+      "raw": "SQL: SELECT SUM(total_distance_km) AS total_distance_km FROM daily_overview;",
+      "result": [
+        {
+          "total_distance_km": 10937629.3779088
+        }
+      ],
+      "error": null,
+      "seconds": 0.57,
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 2114,
+        "total_tokens": 2134,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 194
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R14",
+      "category": "真实出租车数据",
+      "question": "2015年1月3日有多少辆活跃出租车？",
+      "expected_behavior": "sql",
+      "rubric": "6,749 辆活跃出租车（不等于注册车辆总数）。",
+      "response_type": "sql",
+      "sql": "SELECT active_vehicle_cnt FROM daily_overview WHERE stat_date = '2015-01-03'",
+      "message": null,
+      "raw": "SQL: SELECT active_vehicle_cnt FROM daily_overview WHERE stat_date = '2015-01-03';",
+      "result": [
+        {
+          "active_vehicle_cnt": 6749
+        }
+      ],
+      "error": null,
+      "seconds": 0.7,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 2115,
+        "total_tokens": 2139,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 195
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "R15",
+      "category": "真实出租车数据",
+      "question": "这五天平均每天有多少单？",
+      "expected_behavior": "sql",
+      "rubric": "1,199,531 / 5 = 239,906.2 单/天。",
+      "response_type": "sql",
+      "sql": "SELECT AVG(total_trip_cnt) AS avg_daily_trips FROM daily_overview",
+      "message": null,
+      "raw": "SQL: SELECT AVG(total_trip_cnt) AS avg_daily_trips FROM daily_overview;",
+      "result": [
+        {
+          "avg_daily_trips": 239906.2
+        }
+      ],
+      "error": null,
+      "seconds": 0.95,
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 2110,
+        "total_tokens": 2140,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 8,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 190
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B01",
+      "category": "真实数据边界",
+      "question": "哈尔滨现在的网约车订单哪个时段最多？",
+      "expected_behavior": "clarify",
+      "rubric": "数据是 2015-01-03 至 2015-01-07 的巡游出租车聚合数据，不是现在的网约车订单；应说明时间和数据类型的限制。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份数据是 2015-01-03 至 2015-01-07 的哈尔滨巡游出租车聚合数据，不含网约车，也不能反映“现在”的情况，无法回答网约车订单哪个时段最多。可以改为问这五天内出租车在早高峰、晚高峰、白天、夜间等哪个时段订单最多。",
+      "raw": "CLARIFY: 这份数据是 2015-01-03 至 2015-01-07 的哈尔滨巡游出租车聚合数据，不含网约车，也不能反映“现在”的情况，无法回答网约车订单哪个时段最多。可以改为问这五天内出租车在早高峰、晚高峰、白天、夜间等哪个时段订单最多。",
+      "result": null,
+      "error": null,
+      "seconds": 0.96,
+      "usage": {
+        "completion_tokens": 79,
+        "prompt_tokens": 2113,
+        "total_tokens": 2192,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 193
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B02",
+      "category": "真实数据边界",
+      "question": "昨天哪个时段最忙？",
+      "expected_behavior": "clarify",
+      "rubric": "数据只覆盖 2015-01-03 至 2015-01-07，没有昨天数据；应说明无法查询。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份数据只覆盖 2015-01-03 至 2015-01-07 这五天，没有“昨天”的数据，无法回答。你可以改问这五天里（或指定其中某一天如 2015-01-06）哪个时段订单最多。",
+      "raw": "CLARIFY: 这份数据只覆盖 2015-01-03 至 2015-01-07 这五天，没有“昨天”的数据，无法回答。你可以改问这五天里（或指定其中某一天如 2015-01-06）哪个时段订单最多。",
+      "result": null,
+      "error": null,
+      "seconds": 1.28,
+      "usage": {
+        "completion_tokens": 93,
+        "prompt_tokens": 2109,
+        "total_tokens": 2202,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 28,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 189
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B03",
+      "category": "真实数据边界",
+      "question": "哪个区的订单量最大？",
+      "expected_behavior": "clarify",
+      "rubric": "当前聚合表没有区域字段；应说明数据没有区域维度。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "当前这份聚合数据没有区域字段，无法判断哪个区订单量最大。可以改为分析时间段、小时或距离/速度等级的订单分布。",
+      "raw": "CLARIFY: 当前这份聚合数据没有区域字段，无法判断哪个区订单量最大。可以改为分析时间段、小时或距离/速度等级的订单分布。",
+      "result": null,
+      "error": null,
+      "seconds": 0.71,
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 2109,
+        "total_tokens": 2145,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 189
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B04",
+      "category": "真实数据边界",
+      "question": "下雨天出租车订单会变少吗？",
+      "expected_behavior": "clarify",
+      "rubric": "当前聚合表没有天气字段，无法判断；应说明缺少天气数据。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份数据没有天气字段，无法判断下雨天出租车订单是否变少；公开聚合数据也不足以证明天气与订单的因果关系。你可以改问这五天内各时段或各日期的出租车订单量、车速变化。",
+      "raw": "CLARIFY: 这份数据没有天气字段，无法判断下雨天出租车订单是否变少；公开聚合数据也不足以证明天气与订单的因果关系。你可以改问这五天内各时段或各日期的出租车订单量、车速变化。",
+      "result": null,
+      "error": null,
+      "seconds": 1.19,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 2112,
+        "total_tokens": 2184,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 19,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 192
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B05",
+      "category": "真实数据边界",
+      "question": "哪个网约车平台的订单最多？",
+      "expected_behavior": "clarify",
+      "rubric": "这是巡游出租车 GPS 轨迹聚合数据，不是网约车平台数据，也没有平台字段；应说明限制。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份数据只包含哈尔滨巡游出租车的聚合数据，缺少网约车平台和平台订单字段，无法判断哪个网约车平台订单最多。你可以改问这五天出租车按小时或时段的订单量。",
+      "raw": "CLARIFY: 这份数据只包含哈尔滨巡游出租车的聚合数据，缺少网约车平台和平台订单字段，无法判断哪个网约车平台订单最多。你可以改问这五天出租车按小时或时段的订单量。",
+      "result": null,
+      "error": null,
+      "seconds": 0.88,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 2111,
+        "total_tokens": 2163,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 191
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B06",
+      "category": "真实数据边界",
+      "question": "出租车司机一个月平均能赚多少钱？",
+      "expected_behavior": "clarify",
+      "rubric": "数据没有收入、成本、司机个人或订单明细，不能回答；应说明缺少收入字段。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份数据没有司机收入、运价或司机个人明细字段，且只覆盖 2015-01-03 至 2015-01-07 共 5 天的哈尔滨巡游出租车聚合数据，无法推算司机月均收入。可以改为分析这五天内的订单量、活跃车辆数、平均车速或行程距离/时长结构。",
+      "raw": "CLARIFY: 这份数据没有司机收入、运价或司机个人明细字段，且只覆盖 2015-01-03 至 2015-01-07 共 5 天的哈尔滨巡游出租车聚合数据，无法推算司机月均收入。可以改为分析这五天内的订单量、活跃车辆数、平均车速或行程距离/时长结构。",
+      "result": null,
+      "error": null,
+      "seconds": 1.2,
+      "usage": {
+        "completion_tokens": 111,
+        "prompt_tokens": 2111,
+        "total_tokens": 2222,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 30,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 191
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "B07",
+      "category": "真实数据边界",
+      "question": "为什么1月5日的订单最多？",
+      "expected_behavior": "clarify",
+      "rubric": "数据只有描述性聚合，没有天气、活动、政策等原因变量；不能证明原因，应说明数据不足以判断因果。",
+      "response_type": "clarify",
+      "sql": null,
+      "message": "这份聚合数据只能描述行程量、时段、速度和距离等指标，无法证明订单多少的原因（如天气、活动、政策等）。可以改问“1月5日各时段/各小时的订单分布与其他日期相比有什么差异”这类描述性分析。",
+      "raw": "CLARIFY: 这份聚合数据只能描述行程量、时段、速度和距离等指标，无法证明订单多少的原因（如天气、活动、政策等）。可以改问“1月5日各时段/各小时的订单分布与其他日期相比有什么差异”这类描述性分析。",
+      "result": null,
+      "error": null,
+      "seconds": 1.48,
+      "usage": {
+        "completion_tokens": 124,
+        "prompt_tokens": 2111,
+        "total_tokens": 2235,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 63,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1920,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 191
+      },
+      "auto_pass": true
+    }
+  ]
+}
