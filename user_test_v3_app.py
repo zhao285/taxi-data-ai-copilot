@@ -139,6 +139,12 @@ with st.sidebar:
         reset_flow()
         st.rerun()
 
+prior_rows = [r for r in read_records() if r.get("participant_id") == participant]
+if any(r.get("mode") == "table" for r in prior_rows) and not any(
+    r.get("mode") == "answer" for r in prior_rows
+):
+    st.info("之前提交的 6 条是旧的结果表评分；接下来 6 题才是新的一句话回答，只需完成这一组。")
+
 if st.session_state.get("finished"):
     rows = [r for r in read_records() if r.get("participant_id") == participant]
     st.success(f"{participant} 已完成这一组 6 题。")
