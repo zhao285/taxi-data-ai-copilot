@@ -102,7 +102,7 @@ python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
 streamlit run user_test_app.py --server.port 8503
 ```
 
-记录写入 `docs/user_test_records.csv`（本地，不提交真实用户数据）。方案和字段见 `docs/user_test_plan_v0.2.md`。**目前没有真实用户测试结果。**
+记录写入 `docs/user_test_records.csv`（本地，不提交真实用户数据）。方案和字段见 `docs/user_test_plan_v0.2.md`。**已完成 P1 一位参与者的 12 条预试记录；这是单参与者结果，不是 3~5 人的完整测试。** 详见 `docs/user_test_summary.md` 和 `docs/user_test_p1_review.md`。
 
 收集完真实记录后运行 `python analyze_user_test.py`，会生成 `docs/user_test_summary.md` 和 `docs/user_test_summary.json`。没有记录时脚本会明确报“还没有真实测试记录”，不会生成虚构结果。
 
@@ -175,12 +175,16 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 
 这是 19 题、单个模型、模拟数据的一次小规模对比；v0.2 提示词更长，token 成本增加约 83%，不能外推到真实业务准确率。详见 [口语化评测报告](docs/eval_colloquial_report.md)。
 
+用户测试后又给 v0.2 补了“日常时段词默认口径”（v0.2.1，例如晚上=18–23点），避免把“晚上几点最忙？”误判为必须澄清；原 19 题复测仍为可直接回答 15/15、应澄清 4/4，平均 0.86 秒、总 token 34,193。用户测试首轮（仅 P1 一人）显示 v0.1 自动正确 2/6、v0.2 5/6，边界题 0/3→3/3；详见 [P1 首轮审查](docs/user_test_p1_review.md)。**单参与者预试，不是完整用户研究。**
+
 ## 项目文档
 
 - [产品需求文档（PRD v0.1）](docs/PRD_v0.1.md)
 - [面试项目讲述稿](docs/interview_project_story.md)
 - [口语化评测报告](docs/eval_colloquial_report.md)
-- [用户任务测试方案](docs/user_test_plan_v0.2.md)（方案已准备，尚未收集用户数据）
+- [用户任务测试方案](docs/user_test_plan_v0.2.md)
+- [用户任务测试汇总（P1 单人预试）](docs/user_test_summary.md)
+- [用户任务测试首轮审查（含异常与修正）](docs/user_test_p1_review.md)
 - [真实数据源调研与试核验记录](docs/real_data_pilot.md)（尚未接入主项目）
 - [Day 1 学习复盘](docs/day1_notes.md)
 
@@ -240,7 +244,7 @@ taxi-data-ai-copilot/
 
 - 仅支持单表、模拟数据；尚未引入 RAG/Agent；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小，需要继续扩充到 30 条以上；
-- v0.2 提示词更长，token 成本比 v0.1 高约 83%；尚未做真实用户任务测试；
+- v0.2 提示词更长，token 成本比 v0.1 高约 83%；已完成 1 位参与者（P1）的预试，仍需更多参与者；
 - 还没有公网部署/用户权限系统；当前是本地作品；
 - 下一步：确认真实数据方案、接入并核验数据、做用户任务测试与演示。
 

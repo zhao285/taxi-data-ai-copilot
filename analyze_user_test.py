@@ -32,14 +32,19 @@ def summarize(sub: pd.DataFrame) -> dict:
     correct = sub["auto_correct"].map(as_bool)
     answerable = sub[sub["task_id"].isin(ANSWERABLE_TASKS)]
     boundary = sub[sub["task_id"].isin(BOUNDARY_TASKS)]
+    # elapsed includes wall-clock time; a very large value means the page was
+    # left open while the participant was away. Exclude it only from timing.
+    timed = sub[sub["elapsed_seconds"] <= 600]
     return {
         "records": int(len(sub)),
         "success": round(float(correct.mean()) * 100, 1),
         "answerable_success": round(float(answerable["auto_correct"].map(as_bool).mean()) * 100, 1) if len(answerable) else None,
         "boundary_success": round(float(boundary["auto_correct"].map(as_bool).mean()) * 100, 1) if len(boundary) else None,
         "boundary_sql_executed": int((boundary["response_type"] == "sql").sum()),
-        "mean_seconds": round(float(sub["elapsed_seconds"].mean()), 1),
-        "median_seconds": round(float(sub["elapsed_seconds"].median()), 1),
+        "timed_records": int(len(timed)),
+        "excluded_long_records": int((sub["elapsed_seconds"] > 600).sum()),
+        "mean_seconds": round(float(timed["elapsed_seconds"].mean()), 1) if len(timed) else None,
+        "median_seconds": round(float(timed["elapsed_seconds"].median()), 1) if len(timed) else None,
         "mean_ease": round(float(sub["ease_1_5"].mean()), 2),
         "perceived_yes_pct": round(float((sub["perceived_answered"] == "是").mean()) * 100, 1),
     }
@@ -85,8 +90,9 @@ def build_report(df: pd.DataFrame) -> tuple[str, dict]:
         f"| 可回答题正确率（T1~T3） | {summaries['v0.1'].get('answerable_success', '—')}% | {summaries['v0.2'].get('answerable_success', '—')}% |",
         f"| 边界题正确处理率（T4~T6） | {summaries['v0.1'].get('boundary_success', '—')}% | {summaries['v0.2'].get('boundary_success', '—')}% |",
         f"| 边界题实际执行 SQL 的条数 | {summaries['v0.1'].get('boundary_sql_executed', '—')} | {summaries['v0.2'].get('boundary_sql_executed', '—')} |",
-        f"| 平均每题用时（秒，含输入和分析） | {summaries['v0.1'].get('mean_seconds', '—')} | {summaries['v0.2'].get('mean_seconds', '—')} |",
-        f"| 每题用时中位数（秒） | {summaries['v0.1'].get('median_seconds', '—')} | {summaries['v0.2'].get('median_seconds', '—')} |",
+        f"| 被剔除的 >600 秒记录数（疑似中途暂停） | {summaries['v0.1'].get('excluded_long_records', '—')} | {summaries['v0.2'].get('excluded_long_records', '—')} |",
+        f"| 平均每题用时（秒，去掉 >600 秒停顿，含输入和分析） | {summaries['v0.1'].get('mean_seconds', '—')} | {summaries['v0.2'].get('mean_seconds', '—')} |",
+        f"| 每题用时中位数（秒，去掉 >600 秒停顿） | {summaries['v0.1'].get('median_seconds', '—')} | {summaries['v0.2'].get('median_seconds', '—')} |",
         f"| 平均易用度（1~5） | {summaries['v0.1'].get('mean_ease', '—')} | {summaries['v0.2'].get('mean_ease', '—')} |",
         f"| 主观认为“结果回答了任务”的比例 | {summaries['v0.1'].get('perceived_yes_pct', '—')}% | {summaries['v0.2'].get('perceived_yes_pct', '—')}% |",
         "",
@@ -110,6 +116,7 @@ def build_report(df: pd.DataFrame) -> tuple[str, dict]:
         "- 以上数字只来自本次真实用户测试记录；在记录为空时不能写任何结果。",
         "- 正确性来自程序初筛：T1~T3 检查期望值是否出现在查询结果；T4~T6 检查是否输出澄清而非执行 SQL。仍需人工复看 SQL 和澄清内容。",
         "- 用时为从页面展示任务到提交问题的整段时间（含参与者阅读、输入和模型等待），不是纯模型耗时。",
+        "- 超过 600 秒的用时视为页面长时间停留后继续，只从平均/中位用时中剔除，不改变该题的正确性记录；在记录数少的测试中这一剔除规则影响很大，原始值仍保留在 CSV 中。",
         "- 样本很小、非随机，只适合描述本次测试；不做统计显著性宣称。",
         "- 主观回答取自参与者当场的“是否回答了任务”和易用度 1~5 分。",
         "",

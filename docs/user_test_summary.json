@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-27T17:55:55",
+  "records": 12,
+  "participants": [
+    "P1"
+  ],
+  "complete_participants": [
+    "P1"
+  ],
+  "by_version": {
+    "v0.1": {
+      "records": 6,
+      "success": 33.3,
+      "answerable_success": 66.7,
+      "boundary_success": 0.0,
+      "boundary_sql_executed": 3,
+      "timed_records": 6,
+      "excluded_long_records": 0,
+      "mean_seconds": 56.1,
+      "median_seconds": 22.4,
+      "mean_ease": 3.5,
+      "perceived_yes_pct": 0.0
+    },
+    "v0.2": {
+      "records": 6,
+      "success": 83.3,
+      "answerable_success": 66.7,
+      "boundary_success": 100.0,
+      "boundary_sql_executed": 0,
+      "timed_records": 5,
+      "excluded_long_records": 1,
+      "mean_seconds": 17.6,
+      "median_seconds": 20.4,
+      "mean_ease": 3.0,
+      "perceived_yes_pct": 16.7
+    }
+  }
+}
