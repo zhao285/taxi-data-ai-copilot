@@ -1,0 +1,687 @@
+{
+  "run_at": "2026-12-27T18:08:04",
+  "model": "deepseek-flash",
+  "source": "real_taxi/eval_real_v1.json (SQL result reused)",
+  "total_answerable": 15,
+  "answer_contains_expected": 15,
+  "grounded_answers": 15,
+  "avg_chars": 28.8,
+  "max_chars": 45,
+  "avg_answer_seconds": 0.68,
+  "answer_total_tokens": 22680,
+  "records": [
+    {
+      "id": "R01",
+      "question": "这五天里，哪一天的出租车订单最多？",
+      "sql": "SELECT stat_date, total_trip_cnt FROM daily_overview ORDER BY total_trip_cnt DESC LIMIT 1",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "total_trip_cnt": 282894
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": "2015-01-05"
+      },
+      "answer": "2015年1月5日的出租车订单最多，达到282,894单。",
+      "chars": 29,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.63,
+      "usage": {
+        "completion_tokens": 18,
+        "prompt_tokens": 1458,
+        "total_tokens": 1476,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 384,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1074
+      },
+      "raw": "2015年1月5日的出租车订单最多，达到282,894单。"
+    },
+    {
+      "id": "R02",
+      "question": "这五天一共有多少单？",
+      "sql": "SELECT SUM(total_trip_cnt) AS total_trips FROM daily_overview",
+      "result": [
+        {
+          "total_trips": 1199531
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 1199531
+      },
+      "answer": "这五天一共有 1,199,531 单。",
+      "chars": 19,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.64,
+      "usage": {
+        "completion_tokens": 13,
+        "prompt_tokens": 1436,
+        "total_tokens": 1449,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 284
+      },
+      "raw": "这五天一共有 1,199,531 单。"
+    },
+    {
+      "id": "R03",
+      "question": "五天加起来，哪个小时订单最多？",
+      "sql": "SELECT biz_hour, SUM(trip_cnt) AS total_trips FROM hourly_trend GROUP BY biz_hour ORDER BY total_trips DESC LIMIT 1",
+      "result": [
+        {
+          "biz_hour": 15,
+          "total_trips": 74855
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 15
+      },
+      "answer": "15点订单最多，五天合计 74,855 单。",
+      "chars": 22,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.55,
+      "usage": {
+        "completion_tokens": 22,
+        "prompt_tokens": 1462,
+        "total_tokens": 1484,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 7,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 310
+      },
+      "raw": "15点订单最多，五天合计 74,855 单。"
+    },
+    {
+      "id": "R04",
+      "question": "2015年1月6日订单最多的是几点？",
+      "sql": "SELECT biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-06' ORDER BY trip_cnt DESC, biz_hour ASC LIMIT 1",
+      "result": [
+        {
+          "biz_hour": 8,
+          "trip_cnt": 16706
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 8
+      },
+      "answer": "2015年1月6日订单最多的是8点，共16,706单。",
+      "chars": 27,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.73,
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 1469,
+        "total_tokens": 1489,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 317
+      },
+      "raw": "2015年1月6日订单最多的是8点，共16,706单。"
+    },
+    {
+      "id": "R05",
+      "question": "这五天里，哪一天的平均车速最高？",
+      "sql": "SELECT stat_date, avg_vehicle_speed_kmh, global_avg_speed_kmh FROM daily_overview ORDER BY avg_vehicle_speed_kmh DESC LIMIT 1",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "avg_vehicle_speed_kmh": 21.6651363592146,
+          "global_avg_speed_kmh": 21.787260563666607
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": "2015-01-05"
+      },
+      "answer": "2015-01-05 的平均车速最高，为 21.67 公里/小时。",
+      "chars": 33,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.66,
+      "usage": {
+        "completion_tokens": 22,
+        "prompt_tokens": 1501,
+        "total_tokens": 1523,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 349
+      },
+      "raw": "2015-01-05 的平均车速最高，为 21.67 公里/小时。"
+    },
+    {
+      "id": "R06",
+      "question": "哪个时段类型的订单量最多？它有多少单？",
+      "sql": "SELECT time_period_type, SUM(trip_cnt) AS total_trips FROM time_period_summary GROUP BY time_period_type ORDER BY total_trips DESC LIMIT 1",
+      "result": [
+        {
+          "time_period_type": "daytime",
+          "total_trips": 502303
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 502303
+      },
+      "answer": "白天（daytime）时段的订单量最多，共 502,303 单。",
+      "chars": 32,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.49,
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 1470,
+        "total_tokens": 1490,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 318
+      },
+      "raw": "白天（daytime）时段的订单量最多，共 502,303 单。"
+    },
+    {
+      "id": "R07",
+      "question": "晚高峰比早高峰多多少单？",
+      "sql": "SELECT SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) - SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS diff_trips, SUM(CASE WHEN time_period_type = 'evening_peak' THEN trip_cnt ELSE 0 END) AS evening_peak_trips, SUM(CASE WHEN time_period_type = 'morning_peak' THEN trip_cnt ELSE 0 END) AS morning_peak_trips FROM time_period_summary WHERE time_period_type IN ('morning_peak', 'evening_peak')",
+      "result": [
+        {
+          "diff_trips": 4011,
+          "evening_peak_trips": 192737,
+          "morning_peak_trips": 188726
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 4011
+      },
+      "answer": "晚高峰比早高峰多 4011 单（晚高峰 192,737 单，早高峰 188,726 单）。",
+      "chars": 45,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.97,
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 1577,
+        "total_tokens": 1639,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 31,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 425
+      },
+      "raw": "晚高峰比早高峰多 4011 单（晚高峰 192,737 单，早高峰 188,726 单）。"
+    },
+    {
+      "id": "R08",
+      "question": "哪个时段类型的平均车速最低？这个平均车速是多少？",
+      "sql": "SELECT time_period_type, SUM(avg_speed_kmh * trip_cnt) / SUM(trip_cnt) AS weighted_avg_speed_kmh FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_speed_kmh ASC LIMIT 1",
+      "result": [
+        {
+          "time_period_type": "morning_peak",
+          "weighted_avg_speed_kmh": 19.60209199516357
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 19.6
+      },
+      "answer": "早高峰时段的平均车速最低，为 19.60 公里/小时。",
+      "chars": 27,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.57,
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 1507,
+        "total_tokens": 1541,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 15,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 355
+      },
+      "raw": "早高峰时段的平均车速最低，为 19.60 公里/小时。"
+    },
+    {
+      "id": "R09",
+      "question": "1月3日，订单占比最高的时段类型占当天订单的百分比是多少？",
+      "sql": "SELECT time_period_type, trip_ratio_in_day * 100 AS trip_percent FROM time_period_summary WHERE stat_date = '2015-01-03' ORDER BY trip_ratio_in_day DESC LIMIT 1",
+      "result": [
+        {
+          "time_period_type": "daytime",
+          "trip_percent": 42.850681402528956
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 42.85
+      },
+      "answer": "1月3日订单占比最高的时段类型是白天（daytime），占当天订单的42.85%。",
+      "chars": 41,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.71,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 1492,
+        "total_tokens": 1516,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 340
+      },
+      "raw": "1月3日订单占比最高的时段类型是白天（daytime），占当天订单的42.85%。"
+    },
+    {
+      "id": "R10",
+      "question": "哪个时段类型的平均行程距离最长？平均是多少公里？",
+      "sql": "SELECT time_period_type, ROUND(SUM(avg_trip_distance_km * trip_cnt) / SUM(trip_cnt), 2) AS weighted_avg_distance_km FROM time_period_summary GROUP BY time_period_type ORDER BY weighted_avg_distance_km DESC LIMIT 1",
+      "result": [
+        {
+          "time_period_type": "shoulder",
+          "weighted_avg_distance_km": 11.53
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 11.53
+      },
+      "answer": "过渡/平峰时段的平均行程距离最长，为11.53公里。",
+      "chars": 26,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.81,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 1501,
+        "total_tokens": 1549,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 30,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 349
+      },
+      "raw": "过渡/平峰时段的平均行程距离最长，为11.53公里。"
+    },
+    {
+      "id": "R11",
+      "question": "周末和工作日相比，平均每天的订单量分别是多少？",
+      "sql": "SELECT CASE WHEN strftime('%w', stat_date) IN ('0','6') THEN 'weekend' ELSE 'weekday' END AS day_type, COUNT(*) AS days, SUM(total_trip_cnt) AS total_trips, ROUND(SUM(total_trip_cnt) * 1.0 / COUNT(*), 2) AS avg_daily_trips FROM daily_overview GROUP BY day_type ORDER BY day_type",
+      "result": [
+        {
+          "day_type": "weekday",
+          "days": 3,
+          "total_trips": 801113,
+          "avg_daily_trips": 267037.67
+        },
+        {
+          "day_type": "weekend",
+          "days": 2,
+          "total_trips": 398418,
+          "avg_daily_trips": 199209.0
+        }
+      ],
+      "expected": {
+        "kind": "all_numbers",
+        "values": [
+          199209.0,
+          267037.7
+        ],
+        "tolerance": 0.6
+      },
+      "answer": "周末平均每天 199209 单，工作日平均每天 267037.67 单。",
+      "chars": 36,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.92,
+      "usage": {
+        "completion_tokens": 21,
+        "prompt_tokens": 1548,
+        "total_tokens": 1569,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 396
+      },
+      "raw": "周末平均每天 199209 单，工作日平均每天 267037.67 单。"
+    },
+    {
+      "id": "R12",
+      "question": "2015年1月5日17点有多少单？",
+      "sql": "SELECT stat_date, biz_hour, trip_cnt FROM hourly_trend WHERE stat_date = '2015-01-05' AND biz_hour = 17",
+      "result": [
+        {
+          "stat_date": "2015-01-05",
+          "biz_hour": 17,
+          "trip_cnt": 17095
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 17095
+      },
+      "answer": "2015年1月5日17点有17095单。",
+      "chars": 20,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.57,
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 1474,
+        "total_tokens": 1489,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 322
+      },
+      "raw": "2015年1月5日17点有17095单。"
+    },
+    {
+      "id": "R13",
+      "question": "这五天所有出租车的总行驶里程是多少公里？",
+      "sql": "SELECT SUM(total_distance_km) AS total_distance_km FROM daily_overview",
+      "result": [
+        {
+          "total_distance_km": 10937629.3779088
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 10937629.38,
+        "tolerance": 1.0
+      },
+      "answer": "这五天所有出租车的总行驶里程为 10,937,629.38 公里。",
+      "chars": 33,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.94,
+      "usage": {
+        "completion_tokens": 99,
+        "prompt_tokens": 1447,
+        "total_tokens": 1546,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 78,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 295
+      },
+      "raw": "这五天所有出租车的总行驶里程为 10,937,629.38 公里。"
+    },
+    {
+      "id": "R14",
+      "question": "2015年1月3日有多少辆活跃出租车？",
+      "sql": "SELECT active_vehicle_cnt FROM daily_overview WHERE stat_date = '2015-01-03'",
+      "result": [
+        {
+          "active_vehicle_cnt": 6749
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 6749
+      },
+      "answer": "2015年1月3日有6749辆活跃出租车。",
+      "chars": 21,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.34,
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 1447,
+        "total_tokens": 1462,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 295
+      },
+      "raw": "2015年1月3日有6749辆活跃出租车。"
+    },
+    {
+      "id": "R15",
+      "question": "这五天平均每天有多少单？",
+      "sql": "SELECT AVG(total_trip_cnt) AS avg_daily_trips FROM daily_overview",
+      "result": [
+        {
+          "avg_daily_trips": 239906.2
+        }
+      ],
+      "expected": {
+        "kind": "any_cell",
+        "value": 239906.2
+      },
+      "answer": "这五天平均每天有 239,906.2 单。",
+      "chars": 21,
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 0.71,
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 1443,
+        "total_tokens": 1458,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1152,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1152,
+        "prompt_cache_miss_tokens": 291
+      },
+      "raw": "这五天平均每天有 239,906.2 单。"
+    }
+  ],
+  "note": "真实出租车数据（2015，非网约车），仅用于试点；自动检查后还需人工复核。"
+}

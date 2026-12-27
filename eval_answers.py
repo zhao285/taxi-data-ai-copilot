@@ -7,7 +7,9 @@ It reuses the SQL/result already produced for v0.2 so we test only the new
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -30,17 +32,28 @@ def answer_matches(answer: str, expected: dict) -> bool:
     def has_num(target):
         return any(abs(n - float(target)) <= max(tolerance, 0.06) for n in numbers)
 
+    def has_text(target) -> bool:
+        target = str(target)
+        variants = [target]
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", target):
+            day = date.fromisoformat(target)
+            variants += [
+                f"{day.year}年{day.month}月{day.day}日",
+                f"{day.year}年{day.month:02d}月{day.day:02d}日",
+            ]
+        return any(variant in text for variant in variants)
+
     if kind == "any_cell":
         target = expected["value"]
         if isinstance(target, (int, float)) and not isinstance(target, bool):
             return has_num(target)
-        return str(target) in text
+        return has_text(target)
     if kind == "all_numbers":
         return all(has_num(t) for t in expected["values"])
     if kind == "any_acceptable_number":
         return any(has_num(t) for t in expected["values"])
     if kind == "all_strings":
-        return all(str(t) in text for t in expected["values"])
+        return all(has_text(t) for t in expected["values"])
     raise ValueError(kind)
 
 

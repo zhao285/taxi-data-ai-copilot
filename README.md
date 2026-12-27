@@ -42,7 +42,7 @@ streamlit run real_taxi\app.py --server.port 8502
 - v0.3 回答层：查询后追加一次 LLM 解读，默认直接给结论；数字自动检查是否出现在查询结果中；SQL/表格收进“查看依据”；
 - 12 条 Text-to-SQL 评测：自动初筛 12/12 通过，且人工检查生成 SQL 语义正确。
 - 19 条口语化评测：可直接回答题 15/15 通过，应澄清题 4/4 输出澄清；v0.1 基线总任务成功 15/19，v0.2 为 19/19。
-- v0.3 回答层评测：15 道可回答题中，15 条回答包含期望答案，15 条数字都能在查询结果中找到；平均 21.3 字、最长 43 字，平均生成 0.54 秒。
+- v0.3 回答层评测：模拟数据 15 道可回答题中，15 条回答包含期望答案，15 条数字有依据；平均 21.3 字、最长 37 字，平均生成 0.61 秒。真实出租车试点的 15 道可回答题同样 15/15 且数字有依据。
 
 ## 技术栈
 
@@ -94,6 +94,7 @@ python eval_sql.py
 python eval_colloquial.py       # v0.1 基线
 python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
 python eval_answers.py          # v0.3 回答层
+python real_taxi\eval_real_answers.py  # v0.3 真实出租车回答层
 ```
 
 评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json`、`docs/eval_colloquial_v2.json` 和 `docs/eval_answers_v1.json`。回答层说明见 `docs/answer_layer_report.md`。

@@ -18,7 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from answer_layer import generate_answer  # noqa: E402
-from real_taxi.assistant import DB_FILE, ask_real_taxi, load_system_prompt, run_real_select  # noqa: E402
+from real_taxi.assistant import DB_FILE, ask_real_taxi, load_schema_description, run_real_select  # noqa: E402
 
 
 st.set_page_config(page_title="哈尔滨出租车运营数据分析（2015）", layout="wide")
@@ -69,13 +69,6 @@ def render_result(result: pd.DataFrame) -> None:
         sort=False,
         width="stretch",
     )
-
-
-def real_taxi_schema_text() -> str:
-    prompt = load_system_prompt()
-    start = prompt.index("【数据表（SQLite）】")
-    end = prompt.index("【口径规则】")
-    return prompt[start:end].strip()
 
 
 if not DB_FILE.exists():
@@ -144,7 +137,7 @@ if st.button("开始分析", type="primary"):
                                     question,
                                     response["sql"],
                                     result,
-                                    schema_text=real_taxi_schema_text(),
+                                    schema_text=load_schema_description(),
                                 )
                         except Exception as exc:
                             st.warning("已经查到数据，但这次没有成功生成简洁答案；可以展开下方依据查看。")

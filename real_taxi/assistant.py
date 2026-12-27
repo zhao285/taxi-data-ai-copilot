@@ -25,6 +25,14 @@ def load_system_prompt() -> str:
     return PROMPT_FILE.read_text(encoding="utf-8")
 
 
+def load_schema_description() -> str:
+    """The data-table section of the SQL prompt, for the answer writer."""
+    prompt = load_system_prompt()
+    start = prompt.index("【数据表（SQLite）】")
+    end = prompt.index("【口径规则】")
+    return prompt[start:end].strip()
+
+
 def run_real_select(sql: str) -> pd.DataFrame:
     uri = DB_FILE.as_uri() + "?mode=ro"
     with sqlite3.connect(uri, uri=True) as conn:
