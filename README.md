@@ -104,6 +104,8 @@ streamlit run user_test_app.py --server.port 8503
 
 记录写入 `docs/user_test_records.csv`（本地，不提交真实用户数据）。方案和字段见 `docs/user_test_plan_v0.2.md`。**目前没有真实用户测试结果。**
 
+收集完真实记录后运行 `python analyze_user_test.py`，会生成 `docs/user_test_summary.md` 和 `docs/user_test_summary.json`。没有记录时脚本会明确报“还没有真实测试记录”，不会生成虚构结果。
+
 ## 数据说明
 
 `data/rides.csv`：5,000 行 × 14 列，由 `generate_data.py` 以 `random seed = 42` 生成，可重复。模拟时间范围 2026-01-01 至 2026-03-31；节假日标记也是模拟的，不代表真实法定日历。
