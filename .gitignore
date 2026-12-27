@@ -22,3 +22,4 @@ real_taxi/data/
 
 # User-test raw records (anonymous IDs only; keep local until reviewed)
 docs/user_test_records.csv
+docs/user_test_v3_records.csv

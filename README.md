@@ -111,6 +111,16 @@ streamlit run user_test_app.py --server.port 8503
 
 收集完真实记录后运行 `python analyze_user_test.py`，会生成 `docs/user_test_summary.md` 和 `docs/user_test_summary.json`。没有记录时脚本会明确报“还没有真实测试记录”，不会生成虚构结果。
 
+### v0.3 回答呈现方式测试
+
+`user_test_v3_app.py` 对比“只看 SQL+结果表”与“一句话回答+折叠依据”两种呈现方式；两者共用同一 SQL/澄清逻辑，交叉顺序由参与者编号自动安排：
+
+```powershell
+streamlit run user_test_v3_app.py --server.port 8504
+```
+
+方案见 [docs/user_test_plan_v0.3.md](docs/user_test_plan_v0.3.md)。记录存到 `docs/user_test_v3_records.csv`（本地匿名）；收集完成后运行 `python analyze_user_test_v3.py`。**目前尚未收集 v0.3 用户记录。**
+
 ## 数据说明
 
 `data/rides.csv`：5,000 行 × 14 列，由 `generate_data.py` 以 `random seed = 42` 生成，可重复。模拟时间范围 2026-01-01 至 2026-03-31；节假日标记也是模拟的，不代表真实法定日历。
@@ -188,6 +198,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [面试项目讲述稿](docs/interview_project_story.md)
 - [口语化评测报告](docs/eval_colloquial_report.md)
 - [v0.3 回答层报告](docs/answer_layer_report.md)
+- [v0.3 用户测试方案](docs/user_test_plan_v0.3.md)
 - [用户任务测试方案](docs/user_test_plan_v0.2.md)
 - [用户任务测试汇总（P1 单人预试）](docs/user_test_summary.md)
 - [用户任务测试首轮审查（含异常与修正）](docs/user_test_p1_review.md)
