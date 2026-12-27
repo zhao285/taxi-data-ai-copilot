@@ -1,0 +1,180 @@
+{
+  "model": "deepseek-flash",
+  "total": 12,
+  "executed": 12,
+  "auto_passed": 12,
+  "note": "自动检查只判断期望值是否出现在返回表中；仍需人工检查 SQL 是否语义正确。",
+  "records": [
+    {
+      "id": "Q01",
+      "question": "哪个小时的订单量最高？",
+      "expected": 18,
+      "raw": "SELECT hour FROM rides GROUP BY hour ORDER BY COUNT(*) DESC LIMIT 1",
+      "sql": "SELECT hour FROM rides GROUP BY hour ORDER BY COUNT(*) DESC LIMIT 1",
+      "result": [
+        {
+          "hour": 18
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q02",
+      "question": "按全部订单量统计，订单量第二高的区域是哪里？",
+      "expected": "高新区",
+      "raw": "SELECT region FROM (SELECT region, COUNT(*) AS cnt, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, region ASC) AS rn FROM rides GROUP BY region) WHERE rn = 2;",
+      "sql": "SELECT region FROM (SELECT region, COUNT(*) AS cnt, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, region ASC) AS rn FROM rides GROUP BY region) WHERE rn = 2",
+      "result": [
+        {
+          "region": "高新区"
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q03",
+      "question": "按成交订单量统计，哪个区域最高？",
+      "expected": "老城区",
+      "raw": "SELECT region FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY COUNT(*) DESC, region ASC LIMIT 1;",
+      "sql": "SELECT region FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY COUNT(*) DESC, region ASC LIMIT 1",
+      "result": [
+        {
+          "region": "老城区"
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q04",
+      "question": "哪种车型的平均成交价最高？",
+      "expected": "专车",
+      "raw": "SELECT car_type, ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 GROUP BY car_type ORDER BY AVG(price) DESC LIMIT 1;",
+      "sql": "SELECT car_type, ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 GROUP BY car_type ORDER BY AVG(price) DESC LIMIT 1",
+      "result": [
+        {
+          "car_type": "专车",
+          "avg_price": 56.27
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q05",
+      "question": "哪种天气下的订单取消率最高？",
+      "expected": "雪",
+      "raw": "SELECT weather, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides GROUP BY weather ORDER BY AVG(is_cancelled) DESC LIMIT 1;",
+      "sql": "SELECT weather, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides GROUP BY weather ORDER BY AVG(is_cancelled) DESC LIMIT 1",
+      "result": [
+        {
+          "weather": "雪",
+          "cancel_rate": 19.35
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q06",
+      "question": "雪天订单的取消率是多少（百分比，保留两位小数）？",
+      "expected": 19.35,
+      "raw": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE weather = '雪';",
+      "sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE weather = '雪'",
+      "result": [
+        {
+          "cancel_rate": 19.35
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q07",
+      "question": "机场的成交订单平均价格是多少（保留两位小数）？",
+      "expected": 76.12,
+      "raw": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE region = '机场' AND is_cancelled = 0;",
+      "sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE region = '机场' AND is_cancelled = 0",
+      "result": [
+        {
+          "avg_price": 76.12
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q08",
+      "question": "特惠车的成交订单平均价格是多少（保留两位小数）？",
+      "expected": 24.04,
+      "raw": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE car_type = '特惠车' AND is_cancelled = 0;",
+      "sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE car_type = '特惠车' AND is_cancelled = 0",
+      "result": [
+        {
+          "avg_price": 24.04
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q09",
+      "question": "按订单量统计，哪种司机类型的订单最多？",
+      "expected": "全职",
+      "raw": "SELECT driver_type, COUNT(*) AS order_cnt FROM rides GROUP BY driver_type ORDER BY order_cnt DESC LIMIT 1;",
+      "sql": "SELECT driver_type, COUNT(*) AS order_cnt FROM rides GROUP BY driver_type ORDER BY order_cnt DESC LIMIT 1",
+      "result": [
+        {
+          "driver_type": "全职",
+          "order_cnt": 3035
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q10",
+      "question": "道路结冰订单的取消率是多少（百分比，保留两位小数）？",
+      "expected": 20.15,
+      "raw": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE road_ice = 1;",
+      "sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE road_ice = 1",
+      "result": [
+        {
+          "cancel_rate": 20.15
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q11",
+      "question": "周末订单占全部订单的比例是多少（百分比，保留两位小数）？",
+      "expected": 31.76,
+      "raw": "SELECT ROUND(SUM(is_weekend) * 100.0 / COUNT(*), 2) AS weekend_order_ratio FROM rides;",
+      "sql": "SELECT ROUND(SUM(is_weekend) * 100.0 / COUNT(*), 2) AS weekend_order_ratio FROM rides",
+      "result": [
+        {
+          "weekend_order_ratio": 31.76
+        }
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "Q12",
+      "question": "按平均成交距离统计，最长的区域是哪里？",
+      "expected": "机场",
+      "raw": "SELECT region FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY AVG(distance_km) DESC LIMIT 1;",
+      "sql": "SELECT region FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY AVG(distance_km) DESC LIMIT 1",
+      "result": [
+        {
+          "region": "机场"
+        }
+      ],
+      "passed": true,
+      "error": null
+    }
+  ]
+}

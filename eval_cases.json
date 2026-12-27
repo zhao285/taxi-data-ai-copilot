@@ -1,0 +1,74 @@
+[
+  {
+    "id": "Q01",
+    "question": "哪个小时的订单量最高？",
+    "expected": 18,
+    "gold_sql": "SELECT hour, COUNT(*) AS order_count FROM rides GROUP BY hour ORDER BY order_count DESC, hour ASC LIMIT 1"
+  },
+  {
+    "id": "Q02",
+    "question": "按全部订单量统计，订单量第二高的区域是哪里？",
+    "expected": "高新区",
+    "gold_sql": "SELECT region, COUNT(*) AS order_count FROM rides GROUP BY region ORDER BY order_count DESC, region ASC LIMIT 1 OFFSET 1"
+  },
+  {
+    "id": "Q03",
+    "question": "按成交订单量统计，哪个区域最高？",
+    "expected": "老城区",
+    "gold_sql": "SELECT region, COUNT(*) AS completed_orders FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY completed_orders DESC, region ASC LIMIT 1"
+  },
+  {
+    "id": "Q04",
+    "question": "哪种车型的平均成交价最高？",
+    "expected": "专车",
+    "gold_sql": "SELECT car_type, ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 GROUP BY car_type ORDER BY avg_price DESC LIMIT 1"
+  },
+  {
+    "id": "Q05",
+    "question": "哪种天气下的订单取消率最高？",
+    "expected": "雪",
+    "gold_sql": "SELECT weather, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides GROUP BY weather ORDER BY cancel_rate_pct DESC LIMIT 1"
+  },
+  {
+    "id": "Q06",
+    "question": "雪天订单的取消率是多少（百分比，保留两位小数）？",
+    "expected": 19.35,
+    "gold_sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides WHERE weather = '雪'"
+  },
+  {
+    "id": "Q07",
+    "question": "机场的成交订单平均价格是多少（保留两位小数）？",
+    "expected": 76.12,
+    "gold_sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 AND region = '机场'"
+  },
+  {
+    "id": "Q08",
+    "question": "特惠车的成交订单平均价格是多少（保留两位小数）？",
+    "expected": 24.04,
+    "gold_sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 AND car_type = '特惠车'"
+  },
+  {
+    "id": "Q09",
+    "question": "按订单量统计，哪种司机类型的订单最多？",
+    "expected": "全职",
+    "gold_sql": "SELECT driver_type, COUNT(*) AS order_count FROM rides GROUP BY driver_type ORDER BY order_count DESC LIMIT 1"
+  },
+  {
+    "id": "Q10",
+    "question": "道路结冰订单的取消率是多少（百分比，保留两位小数）？",
+    "expected": 20.15,
+    "gold_sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides WHERE road_ice = 1"
+  },
+  {
+    "id": "Q11",
+    "question": "周末订单占全部订单的比例是多少（百分比，保留两位小数）？",
+    "expected": 31.76,
+    "gold_sql": "SELECT ROUND(SUM(is_weekend) * 100.0 / COUNT(*), 2) AS weekend_order_share_pct FROM rides"
+  },
+  {
+    "id": "Q12",
+    "question": "按平均成交距离统计，最长的区域是哪里？",
+    "expected": "机场",
+    "gold_sql": "SELECT region, ROUND(AVG(distance_km), 2) AS avg_distance_km FROM rides WHERE is_cancelled = 0 GROUP BY region ORDER BY avg_distance_km DESC LIMIT 1"
+  }
+]

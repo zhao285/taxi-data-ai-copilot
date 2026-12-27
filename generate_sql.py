@@ -1,0 +1,140 @@
+"""Ask an LLM to turn a Chinese question into one SQLite SELECT and run it.
+
+Usage:
+    python generate_sql.py "哪个小时的订单量最高？"
+
+The database is opened in read-only mode and the generated SQL is checked
+before execution. Results are limited to 100 rows.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+import pandas as pd
+from dotenv import load_dotenv
+from openai import OpenAI
+
+
+ROOT = Path(__file__).resolve().parent
+DB_FILE = ROOT / "data" / "rides.db"
+
+SCHEMA = """
+表名：rides（SQLite）；所有数据都是程序生成的模拟网约车数据。
+字段：
+- order_id TEXT：订单号
+- order_time TEXT：下单时间，格式 YYYY-MM-DD HH:MM:SS
+- hour INTEGER：下单小时，0-23
+- region TEXT：上车区域（高新区/老城区/机场/火车站/大学城/会展中心/其他）
+- distance_km REAL：行驶距离（公里）
+- duration_min REAL：行程时长（分钟）；取消订单为 NULL
+- price REAL：订单价格（元）；取消订单为 NULL
+- car_type TEXT：特惠车/快车/专车
+- driver_type TEXT：全职/转行
+- weather TEXT：晴/多云/雨/雪
+- road_ice INTEGER：是否道路结冰，0=否，1=是
+- is_weekend INTEGER：是否周末，0=否，1=是
+- is_holiday INTEGER：是否模拟节假日，0=否，1=是
+- is_cancelled INTEGER：是否取消，0=否，1=是
+
+口径：
+- 未特别说明时，“订单量”用 COUNT(*) 统计所有订单，不排除取消订单。
+- “成交订单”= is_cancelled = 0；计算成交均价/成交时长时，务必加 WHERE is_cancelled = 0。
+- “取消率”= AVG(is_cancelled) * 100，可以用 ROUND(..., 2)。
+- 使用 SQLite 语法；只用 rides 表。
+"""
+
+FORBIDDEN = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|PRAGMA|VACUUM)\b",
+    re.IGNORECASE,
+)
+
+
+def make_client() -> tuple[OpenAI, str]:
+    load_dotenv(ROOT / ".env")
+    api_key = os.getenv("LLM_API_KEY", "").strip()
+    base_url = os.getenv("LLM_BASE_URL", "").strip()
+    model = os.getenv("LLM_MODEL", "").strip()
+    if not all([api_key, base_url, model]) or api_key == "your_key_here":
+        raise SystemExit("请先检查 .env 里的 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL。")
+    return OpenAI(api_key=api_key, base_url=base_url, timeout=90), model
+
+
+def extract_sql(raw_text: str) -> str:
+    """Extract one SELECT statement from a possibly fenced model reply."""
+    text = raw_text.strip()
+    fence = re.search(r"```(?:sql)?\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    start = next(
+        (i for i, line in enumerate(lines) if re.match(r"(?i)^select\b", line)),
+        None,
+    )
+    if start is None:
+        raise ValueError("模型没有返回以 SELECT 开头的 SQL。")
+
+    sql = "\n".join(lines[start:]).strip()
+    # Accept a single trailing semicolon, but reject stacked statements.
+    sql = sql.rstrip(";").strip()
+    if ";" in sql:
+        raise ValueError("模型返回了多条 SQL，已拒绝执行。")
+    if not re.match(r"(?is)^select\b", sql):
+        raise ValueError("只允许执行一条 SELECT。")
+    if FORBIDDEN.search(sql):
+        raise ValueError("模型 SQL 包含不允许的写操作关键词，已拒绝执行。")
+    return sql
+
+
+def run_select(sql: str) -> pd.DataFrame:
+    # 1) Read-only connection: even if a mistake slips through, the DB cannot be modified.
+    uri = DB_FILE.as_uri() + "?mode=ro"
+    with sqlite3.connect(uri, uri=True) as conn:
+        cursor = conn.execute(sql)
+        columns = [item[0] for item in cursor.description]
+        rows = cursor.fetchmany(100)
+    return pd.DataFrame(rows, columns=columns)
+
+
+def main() -> None:
+    question = " ".join(sys.argv[1:]).strip() or "哪个小时的订单量最高？"
+    client, model = make_client()
+
+    system_prompt = (
+        "你是一个严谨的 SQLite 数据分析助手。请只输出一条 SQLite SELECT 语句，"
+        "不要解释，不要 markdown 代码块。只使用下面给出的字段，不要编造表或字段。\n"
+        + SCHEMA
+    )
+
+    response = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": question},
+        ],
+    )
+    raw_sql = response.choices[0].message.content or ""
+    print("问题：", question)
+    print("模型原始输出：\n", raw_sql)
+
+    sql = extract_sql(raw_sql)
+    print("\n通过安全校验的 SQL：\n", sql)
+
+    try:
+        result = run_select(sql)
+    except Exception as exc:
+        print("\nSQL 执行失败：", repr(exc))
+        print("可以修改问题或提示词后重试。")
+        return
+
+    print("\n查询结果（最多显示 100 行）：")
+    print(result.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
