@@ -156,6 +156,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [面试项目讲述稿](docs/interview_project_story.md)
 - [口语化评测报告](docs/eval_colloquial_report.md)
 - [用户任务测试方案](docs/user_test_plan_v0.2.md)（方案已准备，尚未收集用户数据）
+- [真实数据源调研与试核验记录](docs/real_data_pilot.md)（尚未接入主项目）
 - [Day 1 学习复盘](docs/day1_notes.md)
 
 ## 项目结构
