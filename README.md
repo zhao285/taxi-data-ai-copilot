@@ -16,6 +16,19 @@
 
 **当前阶段：可运行的本地 MVP（v0.2 口语化 + 澄清模式）。尚未接入真实数据、RAG/Agent，也没有部署到公网。**
 
+## 真实数据试点（独立；不是网约车，也不是当前数据）
+
+`real_taxi/` 是另一个独立试点：用公开的哈尔滨出租车 GPS 衍生聚合表（**2015-01-03 至 2015-01-07，巡游出租车**）做问答。它不会替换本页的模拟网约车数据。
+
+```powershell
+python real_taxi\load_real_taxi.py
+streamlit run real_taxi\app.py --server.port 8502
+```
+
+- 真实试点评测 22 题：可回答题 15/15 通过，应澄清题 7/7 输出 CLARIFY；
+- 数据只放在本地，不提交 GitHub；许可以及来源限制见 [real_taxi/README.md](real_taxi/README.md)；
+- 真实数据没有价格、天气、区域、平台、司机收入等字段，遇到这些问题会先澄清。
+
 ## 已实现的功能
 
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
@@ -186,11 +199,20 @@ taxi-data-ai-copilot/
 │  ├─ PRD_v0.1.md                 # 产品需求文档
 │  ├─ interview_project_story.md  # 面试讲述稿
 │  ├─ eval_colloquial_report.md    # 口语化评测对比报告
+│  ├─ user_test_plan_v0.2.md       # 用户任务测试方案
+│  ├─ real_data_pilot.md           # 真实数据源调研记录
 │  ├─ day1_notes.md               # Day 1 学习复盘
 │  ├─ eval_results_latest.json     # 12 条基础评测明细
 │  ├─ eval_colloquial_baseline.json
 │  ├─ eval_colloquial_v2.json
 │  └─ eval_colloquial_v0_original.json
+├─ real_taxi/                      # 真实哈尔滨出租车试点（独立）
+│  ├─ app.py                       # 真实数据 Streamlit 页面
+│  ├─ assistant.py                 # 真实数据问答
+│  ├─ load_real_taxi.py            # 本地聚合表 → SQLite
+│  ├─ prompts/real_taxi_v1.txt     # 真实数据提示词
+│  ├─ eval_cases.json / eval_real.py / EVAL_REPORT.md
+│  └─ data/                        # 本地数据；已在 .gitignore 排除
 └─ .venv/                         # 本地虚拟环境，不提交 Git
 ```
 
