@@ -125,7 +125,6 @@ def main() -> None:
         return
 
     sql = response["sql"]
-    print("\n通过安全校验的 SQL：\n", sql)
 
     try:
         result = run_select(sql)
@@ -134,6 +133,13 @@ def main() -> None:
         print("可以修改问题或提示词后重试。")
         return
 
+    from answer_layer import generate_answer
+
+    answer = generate_answer(question, sql, result)
+    print("\n回答：\n", answer["answer"])
+    if not answer["grounded"]:
+        print("提醒：回答里的数字未能完全在查询结果中找到，请核对依据。")
+    print("\n依据（SQL）：\n", sql)
     print("\n查询结果（最多显示 100 行）：")
     print(result.to_string(index=False))
 

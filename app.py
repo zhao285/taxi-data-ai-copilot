@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from assistant_v2 import ask_v2
+from answer_layer import generate_answer
 from generate_sql import SCHEMA, run_select
 
 
@@ -102,7 +103,7 @@ with st.sidebar:
     st.caption("数据为 Python 程序生成的模拟数据，不代表任何真实城市或平台。")
 
 st.title("网约车运营数据 AI 分析助手")
-st.caption("输入口语化中文问题 → 能查就生成 SQL → 只读查询；信息不足时先澄清，不硬猜")
+st.caption("口语化提问 → LLM 查询并直接给出答案；信息不足时先澄清；SQL 和明细可展开核对")
 
 question = st.text_input("你想了解什么？", key="question")
 
@@ -133,16 +134,32 @@ if st.button("开始分析", type="primary"):
                         st.code(response["sql"], language="sql")
                         st.code(repr(exc))
                     else:
-                        st.markdown("#### 模型生成的 SQL")
-                        st.code(response["sql"], language="sql")
-                        st.markdown("#### 查询结果")
-                        render_result(result)
-                        st.caption("自动检查仅表示 SQL 已通过只读校验，结果仍需人工核对。")
+                        try:
+                            with st.spinner("正在把查询结果整理成答案……"):
+                                answer = generate_answer(question, response["sql"], result)
+                        except Exception as exc:
+                            st.warning("已经查到数据，但这次没有成功生成简洁答案；可以展开下方依据查看。")
+                            st.code(repr(exc))
+                            with st.expander("查看依据：模型生成的 SQL 与查询结果", expanded=True):
+                                st.code(response["sql"], language="sql")
+                                render_result(result)
+                        else:
+                            st.markdown("#### 回答")
+                            st.markdown(f"### {answer['answer']}")
+                            if not answer["grounded"]:
+                                st.warning(
+                                    "回答里出现了查询结果中没有的数字，请先展开下方依据核对："
+                                    + "、".join(str(v) for v in answer["ungrounded_numbers"])
+                                )
+                            with st.expander("查看依据：模型生成的 SQL 与查询结果"):
+                                st.code(response["sql"], language="sql")
+                                render_result(result)
+                            st.caption("回答由模型根据查询结果生成，数字已做自动核对；完整依据可展开查看。")
                 else:
                     st.error("模型回复格式无法解析，暂时没有执行任何 SQL。")
                     st.code(response.get("raw", ""))
                 if response["type"] != "invalid":
-                    st.caption(f"模型：{model}　｜　v0.2 口语化 + 澄清模式")
+                    st.caption(f"模型：{model}　｜　v0.3 回答模式（SQL + 结论）")
 
 with st.expander("查看数据表结构与口径"):
     st.code(SCHEMA)

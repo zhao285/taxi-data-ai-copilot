@@ -17,7 +17,8 @@ PROJECT_ROOT = ROOT.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from real_taxi.assistant import DB_FILE, ask_real_taxi, run_real_select  # noqa: E402
+from answer_layer import generate_answer  # noqa: E402
+from real_taxi.assistant import DB_FILE, ask_real_taxi, load_system_prompt, run_real_select  # noqa: E402
 
 
 st.set_page_config(page_title="哈尔滨出租车运营数据分析（2015）", layout="wide")
@@ -68,6 +69,13 @@ def render_result(result: pd.DataFrame) -> None:
         sort=False,
         width="stretch",
     )
+
+
+def real_taxi_schema_text() -> str:
+    prompt = load_system_prompt()
+    start = prompt.index("【数据表（SQLite）】")
+    end = prompt.index("【口径规则】")
+    return prompt[start:end].strip()
 
 
 if not DB_FILE.exists():
@@ -130,10 +138,31 @@ if st.button("开始分析", type="primary"):
                         st.code(response["sql"], language="sql")
                         st.code(repr(exc))
                     else:
-                        st.markdown("#### 模型生成的 SQL")
-                        st.code(response["sql"], language="sql")
-                        st.markdown("#### 查询结果")
-                        render_result(result)
+                        try:
+                            with st.spinner("正在把查询结果整理成答案……"):
+                                answer = generate_answer(
+                                    question,
+                                    response["sql"],
+                                    result,
+                                    schema_text=real_taxi_schema_text(),
+                                )
+                        except Exception as exc:
+                            st.warning("已经查到数据，但这次没有成功生成简洁答案；可以展开下方依据查看。")
+                            st.code(repr(exc))
+                            with st.expander("查看依据：模型生成的 SQL 与查询结果", expanded=True):
+                                st.code(response["sql"], language="sql")
+                                render_result(result)
+                        else:
+                            st.markdown("#### 回答")
+                            st.markdown(f"### {answer['answer']}")
+                            if not answer["grounded"]:
+                                st.warning(
+                                    "回答里出现了查询结果中没有的数字，请先展开下方依据核对："
+                                    + "、".join(str(v) for v in answer["ungrounded_numbers"])
+                                )
+                            with st.expander("查看依据：模型生成的 SQL 与查询结果"):
+                                st.code(response["sql"], language="sql")
+                                render_result(result)
                 else:
                     st.error("模型回复格式无法解析，暂时没有执行任何 SQL。")
                     st.code(response.get("raw", ""))

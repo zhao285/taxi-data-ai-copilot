@@ -2,7 +2,7 @@
 
 > **个人学习项目：全部数据由 Python 程序生成，不代表任何真实城市、平台或企业。**
 >
-> 输入口语化中文问题 → 能回答就生成 SQLite 查询并只读执行 → 信息不足时先澄清 → 用评测集和标准答案对照。
+> 输入口语化中文问题 → 能回答就生成 SQLite 查询并只读执行 → LLM 把查询结果说成一句明确的答案 → 信息不足时先澄清 → 用评测集和标准答案对照。
 
 ## 项目简介
 
@@ -11,10 +11,11 @@
 - 用户用自然语言提问，例如「各车型的平均成交价分别是多少？」「最近订单是不是变少了？」
 - LLM 根据表结构、指标口径和边界规则，生成一条 SQL，或先提出澄清问题；
 - 程序校验 SQL（只允许单条 SELECT，拒绝写操作），使用只读 SQLite 连接执行；
-- 页面用表格、单行指标卡或多类别柱状图展示结果；
+- LLM 根据查询结果生成简洁的中文答案，放在页面最上方；SQL 和结果表折叠到“查看依据”；
+- 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：可运行的本地 MVP（v0.2 口语化 + 澄清模式）。尚未接入真实数据、RAG/Agent，也没有部署到公网。**
+**当前阶段：可运行的本地 MVP（v0.3 结果导向回答模式）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。尚未接入 RAG/Agent，也没有部署到公网。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -38,8 +39,10 @@ streamlit run real_taxi\app.py --server.port 8502
 - SQL 安全校验 + 只读连接 + 最多返回 100 行；
 - 口语化提示词 v0.2：支持同义表达、默认统计口径、多步比较，以及信息不足/超出范围时的 `CLARIFY` 回复；
 - Streamlit 页面：示例问题、自然语言输入、展示模型 SQL、表格、单值指标卡、多类别柱状图、澄清提示、数据字典展开查看；
+- v0.3 回答层：查询后追加一次 LLM 解读，默认直接给结论；数字自动检查是否出现在查询结果中；SQL/表格收进“查看依据”；
 - 12 条 Text-to-SQL 评测：自动初筛 12/12 通过，且人工检查生成 SQL 语义正确。
 - 19 条口语化评测：可直接回答题 15/15 通过，应澄清题 4/4 输出澄清；v0.1 基线总任务成功 15/19，v0.2 为 19/19。
+- v0.3 回答层评测：15 道可回答题中，15 条回答包含期望答案，15 条数字都能在查询结果中找到；平均 21.3 字、最长 43 字，平均生成 0.54 秒。
 
 ## 技术栈
 
@@ -90,9 +93,10 @@ python generate_sql.py "最近订单是不是变少了？"   # 应输出需要�
 python eval_sql.py
 python eval_colloquial.py       # v0.1 基线
 python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
+python eval_answers.py          # v0.3 回答层
 ```
 
-评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json` 和 `docs/eval_colloquial_v2.json`；对比报告见 `docs/eval_colloquial_report.md`。
+评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json`、`docs/eval_colloquial_v2.json` 和 `docs/eval_answers_v1.json`。回答层说明见 `docs/answer_layer_report.md`。
 
 ### 用户任务测试
 
@@ -182,6 +186,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [产品需求文档（PRD v0.1）](docs/PRD_v0.1.md)
 - [面试项目讲述稿](docs/interview_project_story.md)
 - [口语化评测报告](docs/eval_colloquial_report.md)
+- [v0.3 回答层报告](docs/answer_layer_report.md)
 - [用户任务测试方案](docs/user_test_plan_v0.2.md)
 - [用户任务测试汇总（P1 单人预试）](docs/user_test_summary.md)
 - [用户任务测试首轮审查（含异常与修正）](docs/user_test_p1_review.md)
@@ -198,10 +203,13 @@ taxi-data-ai-copilot/
 ├─ generate_sql.py                # v0.2 命令行：SQL / 澄清；同时提供只读执行与校验函数
 ├─ assistant_v2.py                # v0.2 响应解析（SQL / CLARIFY）
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
+├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
+├─ prompts/answer_writer_v1.txt    # v0.3 回答写作提示词
 ├─ eval_sql.py                    # 12 条评测脚本
 ├─ eval_cases.json                # 问题、期望答案、参考 SQL
 ├─ eval_colloquial.py              # 19 题 v0.1 基线评测
 ├─ eval_colloquial_v2.py           # 19 题 v0.2 口语化 + 澄清评测
+├─ eval_answers.py                 # v0.3 回答层 15 题评测
 ├─ eval_colloquial_cases.json      # 19 题及参考 SQL / 预期行为
 ├─ run_sql.py                     # 执行单个 .sql 文件
 ├─ user_test_app.py               # 用户测试控制台（v0.1 vs v0.2）
