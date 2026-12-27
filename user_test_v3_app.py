@@ -1,10 +1,8 @@
-"""User test console for v0.3 answer-first presentation vs old table-only view.
+"""Simplified user test console for the v0.3 answer-first presentation.
 
-Counterbalanced by participant ID:
-  Q1/Q3/Q5: table first, then answer
-  Q2/Q4:    answer first, then table
-Both modes use the same current SQL/clarification logic (ask_v2). The only
-presentation difference is whether a concise answer is shown on top.
+Only one group is required: six tasks, all shown with the new answer-first
+view. Earlier Q1 table-only records remain in the CSV as an optional baseline.
+The SQL/clarification logic is the same ask_v2 used by the product.
 
 Run:
     streamlit run user_test_v3_app.py --server.port 8504
@@ -73,8 +71,8 @@ def append_record(record: dict) -> None:
 
 
 def mode_order(participant_id: str) -> list[str]:
-    number = int(participant_id[1:])
-    return ["table", "answer"] if number % 2 == 1 else ["answer", "table"]
+    # Simplified after user feedback: show the new answer view only, one group.
+    return ["answer"]
 
 
 def next_item(participant_id: str) -> dict | None:
@@ -112,11 +110,10 @@ if not st.session_state.get("started"):
         """
 ### 管理员说明
 - 参与者编号用 Q1~Q5，无需真实姓名。
-- Q1/Q3/Q5 先看旧的结果表，再看新回答；Q2/Q4 顺序相反（程序自动安排）。
-- 每个参与者 6 个任务 × 2 种呈现方式 = 12 条记录。
-- 任务相同，两种方式使用相同的 SQL/澄清逻辑；**唯一差别是结果怎么呈现**。
+- **简化测试：只做一组 6 题，全部直接显示新的一句话回答。** 不再要求看两遍。
+- Q1 之前做过的 6 条“只有结果表”的记录保留为历史对照，不会删除。
 - 每题后请参与者评：是否一眼能看懂、是否回答了任务、还需要自己看表吗。
-- 两种方式不会告诉参与者哪一个是“新版”；不要替他输入。
+- 每题使用相同的 SQL/澄清逻辑；新回答放在最上方，SQL 和结果表收在“查看依据”里。
 """
     )
     participant = st.selectbox("参与者编号", PARTICIPANTS, key="participant_select_v3")
@@ -144,7 +141,7 @@ with st.sidebar:
 
 if st.session_state.get("finished"):
     rows = [r for r in read_records() if r.get("participant_id") == participant]
-    st.success(f"{participant} 已完成全部 12 条。")
+    st.success(f"{participant} 已完成这一组 6 题。")
     if rows:
         st.write(f"已记录 {len(rows)} 条。")
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")

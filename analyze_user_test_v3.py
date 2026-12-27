@@ -48,7 +48,10 @@ def build_report(df: pd.DataFrame) -> tuple[str, dict]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     participants = sorted(df["participant_id"].dropna().unique())
     counts = df.groupby("participant_id").size().to_dict()
-    complete = [p for p in participants if int(counts.get(p, 0)) == 12]
+    answer_task_counts = (
+        df[df["mode"] == "answer"].groupby("participant_id")["task_id"].nunique().to_dict()
+    )
+    complete = [p for p in participants if int(answer_task_counts.get(p, 0)) == 6]
     by_mode = {mode: summarize(df[df["mode"] == mode]) for mode in ["table", "answer"]}
 
     lines = [
@@ -60,9 +63,9 @@ def build_report(df: pd.DataFrame) -> tuple[str, dict]:
         "",
         f"- 记录总数：{len(df)}",
         f"- 参与者：{', '.join(participants)}",
-        f"- 完成全部 12 条：{', '.join(complete) if complete else '暂无'}",
+        f"- 完成新回答组 6 题的参与者：{', '.join(complete) if complete else '暂无'}",
         "",
-        "| 参与者 | 记录数 | 是否完成 12 条 |",
+        "| 参与者 | 记录数 | 是否完成新回答组 6 题 |",
         "|---|---:|---|",
     ]
     for p in participants:
@@ -84,12 +87,13 @@ def build_report(df: pd.DataFrame) -> tuple[str, dict]:
         f"| 新回答包含期望值（仅新方式） | — | {by_mode['answer'].get('answer_matches_expected_pct', '—')}% |",
         f"| 新回答平均字数（仅新方式） | — | {by_mode['answer'].get('avg_answer_chars', '—')} |",
         "",
+        "> 这是按用户反馈简化后的单组新回答测试。Q1 早先提交的 6 条 table 记录仅作为历史对照保留；其他参与者只做一组 6 题。",
         "> 正确性对两种方式使用同一个 SQL/澄清结果判定；新方式的 `answer_grounded` 和 `answer_matches_expected` 仅表示答案文本的额外核验。",
         "",
         "## 口径与限制",
         "",
         "- 以上只来自 `docs/user_test_v3_records.csv` 的真实记录；没有记录时不应引用任何数字。",
-        "- 两种方式使用同一 SQL/澄清逻辑；唯一差异是结果呈现方式（table vs answer + 折叠依据）。",
+        "- 新回答组使用 v0.3 呈现方式；Q1 的早先 table 记录使用同一 SQL/澄清逻辑，只有呈现方式不同。",
         "- 样本小结：参与者数量和非随机招募限制了外推；同一任务重复两遍，存在学习和顺序效应。",
         "- 清晰度、是否回答任务、是否还需自己看表，都是参与者当场的主观评分。",
         "",

@@ -113,13 +113,13 @@ streamlit run user_test_app.py --server.port 8503
 
 ### v0.3 回答呈现方式测试
 
-`user_test_v3_app.py` 对比“只看 SQL+结果表”与“一句话回答+折叠依据”两种呈现方式；两者共用同一 SQL/澄清逻辑，交叉顺序由参与者编号自动安排：
+`user_test_v3_app.py` 的 v0.3 测试已按反馈简化：**只做一组 6 题，全部显示“一句话回答 + 折叠依据”**（Q1 早先 6 条旧的“只有结果表”记录保留作历史对照）：
 
 ```powershell
 streamlit run user_test_v3_app.py --server.port 8504
 ```
 
-方案见 [docs/user_test_plan_v0.3.md](docs/user_test_plan_v0.3.md)。记录存到 `docs/user_test_v3_records.csv`（本地匿名）；收集完成后运行 `python analyze_user_test_v3.py`。**目前尚未收集 v0.3 用户记录。**
+方案见 [docs/user_test_plan_v0.3.md](docs/user_test_plan_v0.3.md)。记录存到 `docs/user_test_v3_records.csv`（本地匿名）；收集完成后运行 `python analyze_user_test_v3.py`。**目前只有 Q1 的旧结果表记录 6 条；新回答组 6 题还没有测试记录。**
 
 ## 数据说明
 
