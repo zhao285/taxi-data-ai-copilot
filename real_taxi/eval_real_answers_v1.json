@@ -1,14 +1,14 @@
 {
-  "run_at": "2026-12-27T18:08:04",
+  "run_at": "2026-12-27T18:47:36",
   "model": "deepseek-flash",
   "source": "real_taxi/eval_real_v1.json (SQL result reused)",
   "total_answerable": 15,
   "answer_contains_expected": 15,
   "grounded_answers": 15,
-  "avg_chars": 28.8,
-  "max_chars": 45,
-  "avg_answer_seconds": 0.68,
-  "answer_total_tokens": 22680,
+  "avg_chars": 30.4,
+  "max_chars": 63,
+  "avg_answer_seconds": 0.66,
+  "answer_total_tokens": 25098,
   "records": [
     {
       "id": "R01",
@@ -24,16 +24,16 @@
         "kind": "any_cell",
         "value": "2015-01-05"
       },
-      "answer": "2015年1月5日的出租车订单最多，达到282,894单。",
-      "chars": 29,
+      "answer": "2015-01-05 的出租车订单最多，共 282,894 单。",
+      "chars": 32,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.63,
+      "seconds": 0.65,
       "usage": {
-        "completion_tokens": 18,
-        "prompt_tokens": 1458,
-        "total_tokens": 1476,
+        "completion_tokens": 21,
+        "prompt_tokens": 1621,
+        "total_tokens": 1642,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -45,14 +45,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 384,
+          "cached_tokens": 512,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 384,
-        "prompt_cache_miss_tokens": 1074
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1109
       },
-      "raw": "2015年1月5日的出租车订单最多，达到282,894单。"
+      "raw": "2015-01-05 的出租车订单最多，共 282,894 单。"
     },
     {
       "id": "R02",
@@ -72,11 +72,11 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.64,
+      "seconds": 1.04,
       "usage": {
         "completion_tokens": 13,
-        "prompt_tokens": 1436,
-        "total_tokens": 1449,
+        "prompt_tokens": 1599,
+        "total_tokens": 1612,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -88,12 +88,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 284
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 191
       },
       "raw": "这五天一共有 1,199,531 单。"
     },
@@ -111,20 +111,20 @@
         "kind": "any_cell",
         "value": 15
       },
-      "answer": "15点订单最多，五天合计 74,855 单。",
-      "chars": 22,
+      "answer": "15 点的订单最多，五天合计 74,855 单。",
+      "chars": 24,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.55,
+      "seconds": 0.6,
       "usage": {
-        "completion_tokens": 22,
-        "prompt_tokens": 1462,
-        "total_tokens": 1484,
+        "completion_tokens": 16,
+        "prompt_tokens": 1625,
+        "total_tokens": 1641,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 7,
+          "reasoning_tokens": 0,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -132,14 +132,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 310
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 217
       },
-      "raw": "15点订单最多，五天合计 74,855 单。"
+      "raw": "15 点的订单最多，五天合计 74,855 单。"
     },
     {
       "id": "R04",
@@ -155,16 +155,16 @@
         "kind": "any_cell",
         "value": 8
       },
-      "answer": "2015年1月6日订单最多的是8点，共16,706单。",
-      "chars": 27,
+      "answer": "2015年1月6日订单最多的是8点，共16706单。",
+      "chars": 26,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.73,
+      "seconds": 0.66,
       "usage": {
-        "completion_tokens": 20,
-        "prompt_tokens": 1469,
-        "total_tokens": 1489,
+        "completion_tokens": 19,
+        "prompt_tokens": 1632,
+        "total_tokens": 1651,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -176,14 +176,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 317
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 224
       },
-      "raw": "2015年1月6日订单最多的是8点，共16,706单。"
+      "raw": "2015年1月6日订单最多的是8点，共16706单。"
     },
     {
       "id": "R05",
@@ -205,15 +205,15 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.66,
+      "seconds": 0.68,
       "usage": {
-        "completion_tokens": 22,
-        "prompt_tokens": 1501,
-        "total_tokens": 1523,
+        "completion_tokens": 41,
+        "prompt_tokens": 1664,
+        "total_tokens": 1705,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 19,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -221,12 +221,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 349
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 256
       },
       "raw": "2015-01-05 的平均车速最高，为 21.67 公里/小时。"
     },
@@ -244,20 +244,20 @@
         "kind": "any_cell",
         "value": 502303
       },
-      "answer": "白天（daytime）时段的订单量最多，共 502,303 单。",
-      "chars": 32,
+      "answer": "白天（daytime）时段订单量最多，共 502303 单。",
+      "chars": 30,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.49,
+      "seconds": 0.7,
       "usage": {
-        "completion_tokens": 20,
-        "prompt_tokens": 1470,
-        "total_tokens": 1490,
+        "completion_tokens": 38,
+        "prompt_tokens": 1633,
+        "total_tokens": 1671,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 20,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -265,14 +265,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 318
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 225
       },
-      "raw": "白天（daytime）时段的订单量最多，共 502,303 单。"
+      "raw": "白天（daytime）时段订单量最多，共 502303 单。"
     },
     {
       "id": "R07",
@@ -289,20 +289,20 @@
         "kind": "any_cell",
         "value": 4011
       },
-      "answer": "晚高峰比早高峰多 4011 单（晚高峰 192,737 单，早高峰 188,726 单）。",
-      "chars": 45,
+      "answer": "晚高峰比早高峰多 4,011 单，分别为 192,737 单和 188,726 单。",
+      "chars": 42,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.97,
+      "seconds": 0.64,
       "usage": {
-        "completion_tokens": 62,
-        "prompt_tokens": 1577,
-        "total_tokens": 1639,
+        "completion_tokens": 29,
+        "prompt_tokens": 1740,
+        "total_tokens": 1769,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 31,
+          "reasoning_tokens": 0,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -310,14 +310,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1536,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 425
+        "prompt_cache_hit_tokens": 1536,
+        "prompt_cache_miss_tokens": 204
       },
-      "raw": "晚高峰比早高峰多 4011 单（晚高峰 192,737 单，早高峰 188,726 单）。"
+      "raw": "晚高峰比早高峰多 4,011 单，分别为 192,737 单和 188,726 单。"
     },
     {
       "id": "R08",
@@ -333,20 +333,20 @@
         "kind": "any_cell",
         "value": 19.6
       },
-      "answer": "早高峰时段的平均车速最低，为 19.60 公里/小时。",
-      "chars": 27,
+      "answer": "早高峰时段平均车速最低，约 19.6 公里/小时。",
+      "chars": 25,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.57,
+      "seconds": 0.6,
       "usage": {
-        "completion_tokens": 34,
-        "prompt_tokens": 1507,
-        "total_tokens": 1541,
+        "completion_tokens": 49,
+        "prompt_tokens": 1670,
+        "total_tokens": 1719,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 15,
+          "reasoning_tokens": 31,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -354,14 +354,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1536,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 355
+        "prompt_cache_hit_tokens": 1536,
+        "prompt_cache_miss_tokens": 134
       },
-      "raw": "早高峰时段的平均车速最低，为 19.60 公里/小时。"
+      "raw": "早高峰时段平均车速最低，约 19.6 公里/小时。"
     },
     {
       "id": "R09",
@@ -377,16 +377,16 @@
         "kind": "any_cell",
         "value": 42.85
       },
-      "answer": "1月3日订单占比最高的时段类型是白天（daytime），占当天订单的42.85%。",
-      "chars": 41,
+      "answer": "1月3日订单占比最高的时段类型是白天，占当天订单的42.85%。",
+      "chars": 32,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.71,
+      "seconds": 0.52,
       "usage": {
-        "completion_tokens": 24,
-        "prompt_tokens": 1492,
-        "total_tokens": 1516,
+        "completion_tokens": 21,
+        "prompt_tokens": 1655,
+        "total_tokens": 1676,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -398,14 +398,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 340
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 247
       },
-      "raw": "1月3日订单占比最高的时段类型是白天（daytime），占当天订单的42.85%。"
+      "raw": "1月3日订单占比最高的时段类型是白天，占当天订单的42.85%。"
     },
     {
       "id": "R10",
@@ -421,20 +421,20 @@
         "kind": "any_cell",
         "value": 11.53
       },
-      "answer": "过渡/平峰时段的平均行程距离最长，为11.53公里。",
-      "chars": 26,
+      "answer": "过渡/平峰时段的平均行程距离最长，为 11.53 公里。",
+      "chars": 28,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.81,
+      "seconds": 0.61,
       "usage": {
-        "completion_tokens": 48,
-        "prompt_tokens": 1501,
-        "total_tokens": 1549,
+        "completion_tokens": 20,
+        "prompt_tokens": 1664,
+        "total_tokens": 1684,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 30,
+          "reasoning_tokens": 0,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -442,14 +442,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 349
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 256
       },
-      "raw": "过渡/平峰时段的平均行程距离最长，为11.53公里。"
+      "raw": "过渡/平峰时段的平均行程距离最长，为 11.53 公里。"
     },
     {
       "id": "R11",
@@ -477,20 +477,20 @@
         ],
         "tolerance": 0.6
       },
-      "answer": "周末平均每天 199209 单，工作日平均每天 267037.67 单。",
-      "chars": 36,
+      "answer": "工作日平均每天订单量为 267,037.67 单，周末平均每天 199,209 单，工作日比周末高约 67,828.67 单。",
+      "chars": 63,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.92,
+      "seconds": 0.94,
       "usage": {
-        "completion_tokens": 21,
-        "prompt_tokens": 1548,
-        "total_tokens": 1569,
+        "completion_tokens": 55,
+        "prompt_tokens": 1711,
+        "total_tokens": 1766,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 16,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -498,14 +498,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1536,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 396
+        "prompt_cache_hit_tokens": 1536,
+        "prompt_cache_miss_tokens": 175
       },
-      "raw": "周末平均每天 199209 单，工作日平均每天 267037.67 单。"
+      "raw": "工作日平均每天订单量为 267,037.67 单，周末平均每天 199,209 单，工作日比周末高约 67,828.67 单。"
     },
     {
       "id": "R12",
@@ -522,16 +522,16 @@
         "kind": "any_cell",
         "value": 17095
       },
-      "answer": "2015年1月5日17点有17095单。",
-      "chars": 20,
+      "answer": "2015年1月5日17点的行程数为17,095单。",
+      "chars": 25,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.57,
+      "seconds": 0.43,
       "usage": {
-        "completion_tokens": 15,
-        "prompt_tokens": 1474,
-        "total_tokens": 1489,
+        "completion_tokens": 17,
+        "prompt_tokens": 1637,
+        "total_tokens": 1654,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -543,14 +543,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 322
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 229
       },
-      "raw": "2015年1月5日17点有17095单。"
+      "raw": "2015年1月5日17点的行程数为17,095单。"
     },
     {
       "id": "R13",
@@ -571,15 +571,15 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.94,
+      "seconds": 0.7,
       "usage": {
-        "completion_tokens": 99,
-        "prompt_tokens": 1447,
-        "total_tokens": 1546,
+        "completion_tokens": 50,
+        "prompt_tokens": 1610,
+        "total_tokens": 1660,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 78,
+          "reasoning_tokens": 29,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -587,12 +587,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 295
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 202
       },
       "raw": "这五天所有出租车的总行驶里程为 10,937,629.38 公里。"
     },
@@ -609,16 +609,16 @@
         "kind": "any_cell",
         "value": 6749
       },
-      "answer": "2015年1月3日有6749辆活跃出租车。",
-      "chars": 21,
+      "answer": "2015年1月3日活跃出租车有 6749 辆。",
+      "chars": 23,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.34,
+      "seconds": 0.74,
       "usage": {
-        "completion_tokens": 15,
-        "prompt_tokens": 1447,
-        "total_tokens": 1462,
+        "completion_tokens": 17,
+        "prompt_tokens": 1610,
+        "total_tokens": 1627,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -630,14 +630,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 295
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 202
       },
-      "raw": "2015年1月3日有6749辆活跃出租车。"
+      "raw": "2015年1月3日活跃出租车有 6749 辆。"
     },
     {
       "id": "R15",
@@ -657,11 +657,11 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.71,
+      "seconds": 0.43,
       "usage": {
         "completion_tokens": 15,
-        "prompt_tokens": 1443,
-        "total_tokens": 1458,
+        "prompt_tokens": 1606,
+        "total_tokens": 1621,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -673,12 +673,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 1152,
+          "cached_tokens": 1408,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 1152,
-        "prompt_cache_miss_tokens": 291
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 198
       },
       "raw": "这五天平均每天有 239,906.2 单。"
     }

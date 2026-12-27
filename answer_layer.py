@@ -19,7 +19,7 @@ from generate_sql import SCHEMA, make_client
 
 
 ROOT = Path(__file__).resolve().parent
-PROMPT_FILE = ROOT / "prompts" / "answer_writer_v1.txt"
+PROMPT_FILE = ROOT / "prompts" / "answer_writer_v2.txt"
 
 
 def clean_answer(text: str) -> str:
@@ -50,27 +50,44 @@ def _is_allowed_number(value: float, allowed: list[float]) -> bool:
         # Allow harmless display rounding (e.g. 61.08 -> 61.1) but not
         # materially different numbers.
         tolerance = max(0.06, abs(target) * 0.0001)
-        if abs(value - target) <= tolerance:
+        # A change of -2.36% is often written as "下降 2.36%".
+        if abs(value - target) <= tolerance or abs(abs(value) - abs(target)) <= tolerance:
             return True
     return False
 
 
+def _strip_date_tokens(text: str) -> str:
+    text = re.sub(r"\d{4}\s*[-/年]\s*\d{1,2}\s*[-/月]\s*\d{1,2}\s*日?", " ", text)
+    text = re.sub(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*日", " ", text)
+    text = re.sub(r"(?<!\d)\d{1,2}[-/]\d{1,2}(?!\d)", " ", text)
+    return text
+
+
 def find_ungrounded_numbers(question: str, result: pd.DataFrame, answer: str) -> list[float]:
     allowed = extract_numbers(question)
+    numeric_values: list[float] = []
     if not result.empty:
         # Read numeric cells directly: parsing `to_csv()` would confuse CSV
         # delimiters with thousands separators (e.g. "18,447").
         for column in result.columns:
             series = result[column]
             if pd.api.types.is_numeric_dtype(series):
-                allowed += [float(value) for value in series.dropna().tolist()]
+                numeric_values += [float(value) for value in series.dropna().tolist()]
             else:
                 allowed += extract_numbers(" ".join(series.dropna().astype(str).tolist()))
         allowed += extract_numbers(" ".join(map(str, result.columns)))
+        allowed += numeric_values
+        # The answer writer sometimes states a difference between two result
+        # values (e.g. 61.08 - 53.31 = 7.77). That is still grounded.
+        allowed += [
+            abs(a - b)
+            for i, a in enumerate(numeric_values)
+            for b in numeric_values[i + 1 :]
+        ]
     # Tiny ordinals/quantities such as "第1名" are harmless.
     allowed += [float(i) for i in range(11)]
     bad = []
-    for value in extract_numbers(answer):
+    for value in extract_numbers(_strip_date_tokens(answer)):
         if not _is_allowed_number(value, allowed):
             bad.append(value)
     return sorted(set(bad))

@@ -1,0 +1,268 @@
+{
+  "run_at": "2026-12-27T18:47:03",
+  "model": "deepseek-flash",
+  "note": "用户反馈后的两个问题复测；与之前19题快照分开保存。",
+  "records": [
+    {
+      "id": "F01",
+      "question": "最近订单是不是变少了？",
+      "response_type": "sql",
+      "sql": "WITH bounds AS (SELECT date(MAX(order_time)) AS latest FROM rides), counts AS (SELECT SUM(CASE WHEN date(order_time) > date(latest,'-7 day') THEN 1 ELSE 0 END) AS recent7, SUM(CASE WHEN date(order_time) <= date(latest,'-7 day') AND date(order_time) > date(latest,'-14 day') THEN 1 ELSE 0 END) AS prev7 FROM rides, bounds) SELECT recent7, prev7, recent7 - prev7 AS diff, ROUND((recent7 - prev7) * 100.0 / prev7, 2) AS change_pct FROM counts",
+      "message": null,
+      "result": [
+        {
+          "recent7": 373,
+          "prev7": 382,
+          "diff": -9,
+          "change_pct": -2.36
+        }
+      ],
+      "answer": "最近 7 天（2026-03-25 至 03-31）订单量是 373 单，前 7 天（2026-03-18 至 03-24）是 382 单，最近 7 天减少了 9 单，降幅为 2.36%，略有下降但不是明显变少。",
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": true,
+      "seconds": 1.07,
+      "usage": {
+        "completion_tokens": 143,
+        "prompt_tokens": 2037,
+        "total_tokens": 2180,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1792,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1792,
+        "prompt_cache_miss_tokens": 245
+      },
+      "note": "默认口径：最近7天（3/25-3/31）373 单 vs 前7天（3/18-3/24）382 单，少9单，约-2.36%。",
+      "answer_seconds": 1.22,
+      "answer_usage": {
+        "completion_tokens": 181,
+        "prompt_tokens": 1210,
+        "total_tokens": 1391,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 102,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1210
+      }
+    },
+    {
+      "id": "F02",
+      "question": "帮我提升机场订单收入，该怎么做？",
+      "response_type": "sql",
+      "sql": "SELECT car_type, hour, COUNT(*) AS orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_price, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue FROM rides WHERE region = '机场' GROUP BY car_type, hour ORDER BY revenue DESC LIMIT 15",
+      "message": null,
+      "result": [
+        {
+          "car_type": "快车",
+          "hour": 18,
+          "orders": 18,
+          "cancel_rate_pct": 5.56,
+          "avg_price": 96.22,
+          "avg_distance_km": 31.07,
+          "revenue": 1635.66
+        },
+        {
+          "car_type": "快车",
+          "hour": 20,
+          "orders": 19,
+          "cancel_rate_pct": 10.53,
+          "avg_price": 94.63,
+          "avg_distance_km": 29.49,
+          "revenue": 1608.67
+        },
+        {
+          "car_type": "快车",
+          "hour": 19,
+          "orders": 18,
+          "cancel_rate_pct": 0.0,
+          "avg_price": 80.56,
+          "avg_distance_km": 25.4,
+          "revenue": 1450.14
+        },
+        {
+          "car_type": "快车",
+          "hour": 9,
+          "orders": 18,
+          "cancel_rate_pct": 0.0,
+          "avg_price": 80.24,
+          "avg_distance_km": 24.96,
+          "revenue": 1444.26
+        },
+        {
+          "car_type": "专车",
+          "hour": 18,
+          "orders": 13,
+          "cancel_rate_pct": 15.38,
+          "avg_price": 119.54,
+          "avg_distance_km": 22.68,
+          "revenue": 1314.89
+        },
+        {
+          "car_type": "快车",
+          "hour": 16,
+          "orders": 17,
+          "cancel_rate_pct": 5.88,
+          "avg_price": 77.11,
+          "avg_distance_km": 26.51,
+          "revenue": 1233.7
+        },
+        {
+          "car_type": "快车",
+          "hour": 8,
+          "orders": 16,
+          "cancel_rate_pct": 18.75,
+          "avg_price": 85.69,
+          "avg_distance_km": 26.49,
+          "revenue": 1114.01
+        },
+        {
+          "car_type": "快车",
+          "hour": 21,
+          "orders": 14,
+          "cancel_rate_pct": 7.14,
+          "avg_price": 76.63,
+          "avg_distance_km": 26.52,
+          "revenue": 996.2
+        },
+        {
+          "car_type": "特惠车",
+          "hour": 17,
+          "orders": 18,
+          "cancel_rate_pct": 11.11,
+          "avg_price": 57.86,
+          "avg_distance_km": 25.86,
+          "revenue": 925.74
+        },
+        {
+          "car_type": "特惠车",
+          "hour": 19,
+          "orders": 19,
+          "cancel_rate_pct": 15.79,
+          "avg_price": 53.65,
+          "avg_distance_km": 23.63,
+          "revenue": 858.35
+        },
+        {
+          "car_type": "快车",
+          "hour": 17,
+          "orders": 16,
+          "cancel_rate_pct": 6.25,
+          "avg_price": 56.77,
+          "avg_distance_km": 17.31,
+          "revenue": 851.5
+        },
+        {
+          "car_type": "快车",
+          "hour": 13,
+          "orders": 13,
+          "cancel_rate_pct": 0.0,
+          "avg_price": 63.55,
+          "avg_distance_km": 20.99,
+          "revenue": 826.2
+        },
+        {
+          "car_type": "快车",
+          "hour": 7,
+          "orders": 10,
+          "cancel_rate_pct": 0.0,
+          "avg_price": 81.53,
+          "avg_distance_km": 25.13,
+          "revenue": 815.29
+        },
+        {
+          "car_type": "特惠车",
+          "hour": 13,
+          "orders": 13,
+          "cancel_rate_pct": 0.0,
+          "avg_price": 62.03,
+          "avg_distance_km": 31.12,
+          "revenue": 806.4
+        },
+        {
+          "car_type": "特惠车",
+          "hour": 20,
+          "orders": 14,
+          "cancel_rate_pct": 14.29,
+          "avg_price": 61.96,
+          "avg_distance_km": 28.89,
+          "revenue": 743.5
+        }
+      ],
+      "answer": "重点保障机场快车晚高峰：18 点收入最高 1635.66 元且取消率仅 5.56%，可优先加派运力。同时针对取消率偏高的时段和车型——快车 8 点 18.75%、专车 18 点 15.38%、快车 20 点 10.53%——排查并减少取消；这些是基于当前数据的试验方向，效果需验证。",
+      "grounded": true,
+      "ungrounded_numbers": [],
+      "answer_matches_expected": null,
+      "seconds": 0.94,
+      "usage": {
+        "completion_tokens": 199,
+        "prompt_tokens": 2040,
+        "total_tokens": 2239,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 60,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 1792,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 1792,
+        "prompt_cache_miss_tokens": 248
+      },
+      "note": "诊断性 SQL + 2~3 条基于数据的建议；不保证效果，不编造数字。人工复核语义。",
+      "answer_seconds": 1.32,
+      "answer_usage": {
+        "completion_tokens": 201,
+        "prompt_tokens": 1579,
+        "total_tokens": 1780,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 104,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 768,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 811
+      }
+    }
+  ]
+}

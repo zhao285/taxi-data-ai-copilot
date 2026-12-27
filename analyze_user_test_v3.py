@@ -22,7 +22,9 @@ def summarize(sub: pd.DataFrame) -> dict:
     if sub.empty:
         return {"records": 0}
     correct = sub["auto_correct"].map(as_bool)
-    answer_mode = sub[sub["mode"] == "answer"]
+    # Answer-text metrics only apply to answer-mode SQL rows; V5/V6 are
+    # intentionally clarify rows and have no generated answer to grade.
+    answer_mode = sub[(sub["mode"] == "answer") & (sub["response_type"] == "sql")]
     return {
         "records": int(len(sub)),
         "auto_correct_pct": round(float(correct.mean()) * 100, 1),

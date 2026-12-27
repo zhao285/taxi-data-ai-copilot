@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-12-27T18:44:37",
+  "records": 12,
+  "participants": [
+    "Q1"
+  ],
+  "complete_participants": [
+    "Q1"
+  ],
+  "by_mode": {
+    "table": {
+      "records": 6,
+      "auto_correct_pct": 100.0,
+      "avg_clarity": 1.5,
+      "median_clarity": 1.0,
+      "answered_yes_pct": 16.7,
+      "needs_table_very_pct": 83.3,
+      "needs_table_not_needed_pct": 16.7,
+      "answer_mode_records": 0,
+      "answer_grounded_pct": null,
+      "answer_matches_expected_pct": null,
+      "avg_answer_chars": null,
+      "avg_seconds": 7.6
+    },
+    "answer": {
+      "records": 6,
+      "auto_correct_pct": 100.0,
+      "avg_clarity": 3.67,
+      "median_clarity": 5.0,
+      "answered_yes_pct": 66.7,
+      "needs_table_very_pct": 33.3,
+      "needs_table_not_needed_pct": 66.7,
+      "answer_mode_records": 4,
+      "answer_grounded_pct": 100.0,
+      "answer_matches_expected_pct": 100.0,
+      "avg_answer_chars": 33.5,
+      "avg_seconds": 6.1
+    }
+  }
+}

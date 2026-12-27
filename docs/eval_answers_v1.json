@@ -1,14 +1,14 @@
 {
-  "run_at": "2026-12-27T18:07:51",
+  "run_at": "2026-12-27T18:47:24",
   "model": "deepseek-flash",
   "source": "docs/eval_colloquial_v2.json (SQL result reused)",
   "total_answerable": 15,
   "answer_contains_expected": 15,
   "grounded_answers": 15,
-  "avg_chars": 21.3,
-  "max_chars": 37,
-  "avg_answer_seconds": 0.61,
-  "answer_total_tokens": 14419,
+  "avg_chars": 24.7,
+  "max_chars": 47,
+  "avg_answer_seconds": 0.68,
+  "answer_total_tokens": 16974,
   "records": [
     {
       "id": "C01",
@@ -24,20 +24,20 @@
         "kind": "any_cell",
         "value": 18
       },
-      "answer": "晚上 18 点打车的人最多，共 447 单。",
-      "chars": 22,
+      "answer": "晚上打车订单最多的是 18 点，共 447 单。",
+      "chars": 24,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.66,
+      "seconds": 0.95,
       "usage": {
-        "completion_tokens": 16,
-        "prompt_tokens": 928,
-        "total_tokens": 944,
+        "completion_tokens": 36,
+        "prompt_tokens": 1091,
+        "total_tokens": 1127,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 0,
+          "reasoning_tokens": 19,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -45,14 +45,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 256,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 256,
-        "prompt_cache_miss_tokens": 672
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 323
       },
-      "raw": "晚上 18 点打车的人最多，共 447 单。",
+      "raw": "晚上打车订单最多的是 18 点，共 447 单。",
       "error": null
     },
     {
@@ -68,16 +68,16 @@
         "kind": "any_cell",
         "value": 35.03
       },
-      "answer": "下雨天平均一单35.03元。",
-      "chars": 14,
+      "answer": "下雨天成交订单平均每单 35.03 元。",
+      "chars": 20,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 1.1,
+      "seconds": 0.45,
       "usage": {
-        "completion_tokens": 11,
-        "prompt_tokens": 923,
-        "total_tokens": 934,
+        "completion_tokens": 15,
+        "prompt_tokens": 1086,
+        "total_tokens": 1101,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -89,14 +89,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 283
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 318
       },
-      "raw": "下雨天平均一单35.03元。",
+      "raw": "下雨天成交订单平均每单 35.03 元。",
       "error": null
     },
     {
@@ -112,16 +112,16 @@
         "kind": "any_cell",
         "value": 20.87
       },
-      "answer": "专车平均一单比快车贵20.87元。",
-      "chars": 17,
+      "answer": "专车平均一单比快车贵 20.87 元。",
+      "chars": 19,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.82,
+      "seconds": 0.71,
       "usage": {
-        "completion_tokens": 15,
-        "prompt_tokens": 957,
-        "total_tokens": 972,
+        "completion_tokens": 17,
+        "prompt_tokens": 1120,
+        "total_tokens": 1137,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -133,14 +133,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 317
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 352
       },
-      "raw": "专车平均一单比快车贵20.87元。",
+      "raw": "专车平均一单比快车贵 20.87 元。",
       "error": null
     },
     {
@@ -156,16 +156,16 @@
         "kind": "any_cell",
         "value": 20.15
       },
-      "answer": "路面结冰时订单取消率是 20.15%。",
-      "chars": 19,
+      "answer": "路面结冰时，订单取消率为 20.15%。",
+      "chars": 20,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.52,
+      "seconds": 0.88,
       "usage": {
         "completion_tokens": 14,
-        "prompt_tokens": 930,
-        "total_tokens": 944,
+        "prompt_tokens": 1093,
+        "total_tokens": 1107,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -177,14 +177,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 290
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 325
       },
-      "raw": "路面结冰时订单取消率是 20.15%。",
+      "raw": "路面结冰时，订单取消率为 20.15%。",
       "error": null
     },
     {
@@ -205,16 +205,16 @@
         "kind": "any_cell",
         "value": "全职"
       },
-      "answer": "全职司机接单最多，共 3035 单。",
-      "chars": 18,
+      "answer": "全职司机接单最多，共 3035 单，转行司机 1965 单。",
+      "chars": 30,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.57,
+      "seconds": 0.83,
       "usage": {
-        "completion_tokens": 14,
-        "prompt_tokens": 928,
-        "total_tokens": 942,
+        "completion_tokens": 23,
+        "prompt_tokens": 1091,
+        "total_tokens": 1114,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -226,14 +226,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 288
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 323
       },
-      "raw": "全职司机接单最多，共 3035 单。",
+      "raw": "全职司机接单最多，共 3035 单，转行司机 1965 单。",
       "error": null
     },
     {
@@ -255,15 +255,15 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.73,
+      "seconds": 0.82,
       "usage": {
-        "completion_tokens": 28,
-        "prompt_tokens": 974,
-        "total_tokens": 1002,
+        "completion_tokens": 73,
+        "prompt_tokens": 1137,
+        "total_tokens": 1210,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 17,
+          "reasoning_tokens": 62,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -271,12 +271,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 334
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 369
       },
       "raw": "周日订单更多，共 825 单。",
       "error": null
@@ -295,16 +295,16 @@
         "kind": "any_cell",
         "value": 3
       },
-      "answer": "凌晨3点单子最少，共24单。",
-      "chars": 14,
+      "answer": "一天里单子最少的是凌晨 3 点，共 24 单。",
+      "chars": 23,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.54,
+      "seconds": 0.77,
       "usage": {
-        "completion_tokens": 12,
-        "prompt_tokens": 921,
-        "total_tokens": 933,
+        "completion_tokens": 19,
+        "prompt_tokens": 1084,
+        "total_tokens": 1103,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -316,14 +316,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 281
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 316
       },
-      "raw": "凌晨3点单子最少，共24单。",
+      "raw": "一天里单子最少的是凌晨 3 点，共 24 单。",
       "error": null
     },
     {
@@ -344,11 +344,11 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.56,
+      "seconds": 0.73,
       "usage": {
         "completion_tokens": 14,
-        "prompt_tokens": 926,
-        "total_tokens": 940,
+        "prompt_tokens": 1089,
+        "total_tokens": 1103,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -360,12 +360,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 286
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 321
       },
       "raw": "机场成交订单平均每单 76.12 元。",
       "error": null
@@ -383,16 +383,16 @@
         "kind": "any_cell",
         "value": 19.35
       },
-      "answer": "下雪天的取消率是 19.35%。",
-      "chars": 16,
+      "answer": "下雪天订单取消率为 19.35%。",
+      "chars": 17,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.45,
+      "seconds": 0.53,
       "usage": {
         "completion_tokens": 12,
-        "prompt_tokens": 924,
-        "total_tokens": 936,
+        "prompt_tokens": 1087,
+        "total_tokens": 1099,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -404,14 +404,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 284
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 319
       },
-      "raw": "下雪天的取消率是 19.35%。",
+      "raw": "下雪天订单取消率为 19.35%。",
       "error": null
     },
     {
@@ -427,7 +427,7 @@
         "kind": "any_cell",
         "value": 9.96
       },
-      "answer": "快车成交订单的平均里程是 9.96 公里。",
+      "answer": "快车的成交订单平均里程是 9.96 公里。",
       "chars": 21,
       "grounded": true,
       "ungrounded_numbers": [],
@@ -435,8 +435,8 @@
       "seconds": 0.59,
       "usage": {
         "completion_tokens": 15,
-        "prompt_tokens": 932,
-        "total_tokens": 947,
+        "prompt_tokens": 1095,
+        "total_tokens": 1110,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -448,14 +448,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 292
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 327
       },
-      "raw": "快车成交订单的平均里程是 9.96 公里。",
+      "raw": "快车的成交订单平均里程是 9.96 公里。",
       "error": null
     },
     {
@@ -480,20 +480,20 @@
         ],
         "tolerance": 0.11
       },
-      "answer": "周末平均每天单量更多，为 61.08 单，工作日为 53.31 单。",
-      "chars": 34,
+      "answer": "周末平均每天订单量更多：周末 61.08 单，工作日 53.31 单，高出 7.77 单。",
+      "chars": 45,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.6,
+      "seconds": 0.83,
       "usage": {
-        "completion_tokens": 41,
-        "prompt_tokens": 986,
-        "total_tokens": 1027,
+        "completion_tokens": 56,
+        "prompt_tokens": 1149,
+        "total_tokens": 1205,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
-          "reasoning_tokens": 16,
+          "reasoning_tokens": 24,
           "rejected_prediction_tokens": null,
           "text_tokens": null,
           "safety_tokens": 0
@@ -501,14 +501,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 346
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 381
       },
-      "raw": "周末平均每天单量更多，为 61.08 单，工作日为 53.31 单。",
+      "raw": "周末平均每天订单量更多：周末 61.08 单，工作日 53.31 单，高出 7.77 单。",
       "error": null
     },
     {
@@ -528,16 +528,16 @@
         ],
         "tolerance": 0.011
       },
-      "answer": "下雨天比晴天取消率高 2.08 个百分点。",
-      "chars": 21,
+      "answer": "雨天取消率比晴天高 2.08 个百分点。",
+      "chars": 20,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.62,
+      "seconds": 0.52,
       "usage": {
         "completion_tokens": 14,
-        "prompt_tokens": 962,
-        "total_tokens": 976,
+        "prompt_tokens": 1125,
+        "total_tokens": 1139,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -549,14 +549,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 322
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 357
       },
-      "raw": "下雨天比晴天取消率高 2.08 个百分点。",
+      "raw": "雨天取消率比晴天高 2.08 个百分点。",
       "error": null
     },
     {
@@ -585,16 +585,16 @@
           "大学城"
         ]
       },
-      "answer": "订单量排名前三的区域是老城区1120单、高新区1073单、大学城791单。",
-      "chars": 37,
+      "answer": "订单量排名前三的区域是：老城区（1120 单）、高新区（1073 单）、大学城（791 单）。",
+      "chars": 47,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.39,
+      "seconds": 0.47,
       "usage": {
-        "completion_tokens": 22,
-        "prompt_tokens": 935,
-        "total_tokens": 957,
+        "completion_tokens": 30,
+        "prompt_tokens": 1098,
+        "total_tokens": 1128,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -606,14 +606,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 295
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 330
       },
-      "raw": "订单量排名前三的区域是老城区1120单、高新区1073单、大学城791单。",
+      "raw": "订单量排名前三的区域是：老城区（1120 单）、高新区（1073 单）、大学城（791 单）。",
       "error": null
     },
     {
@@ -635,11 +635,11 @@
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.48,
+      "seconds": 0.46,
       "usage": {
         "completion_tokens": 15,
-        "prompt_tokens": 942,
-        "total_tokens": 957,
+        "prompt_tokens": 1105,
+        "total_tokens": 1120,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -651,12 +651,12 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 302
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 337
       },
       "raw": "12 点的订单取消率最高，为 11.11%。",
       "error": null
@@ -675,16 +675,16 @@
         "kind": "any_cell",
         "value": 33.03
       },
-      "answer": "接单最多的司机类型是“全职”，平均成交价为 33.03 元。",
-      "chars": 30,
+      "answer": "接单最多的是全职司机，他们的平均成交价是 33.03 元。",
+      "chars": 29,
       "grounded": true,
       "ungrounded_numbers": [],
       "answer_matches_expected": true,
-      "seconds": 0.52,
+      "seconds": 0.64,
       "usage": {
         "completion_tokens": 20,
-        "prompt_tokens": 988,
-        "total_tokens": 1008,
+        "prompt_tokens": 1151,
+        "total_tokens": 1171,
         "completion_tokens_details": {
           "accepted_prediction_tokens": null,
           "audio_tokens": null,
@@ -696,14 +696,14 @@
         "prompt_tokens_details": {
           "audio_tokens": null,
           "cache_write_tokens": null,
-          "cached_tokens": 640,
+          "cached_tokens": 768,
           "image_tokens": null,
           "text_tokens": null
         },
-        "prompt_cache_hit_tokens": 640,
-        "prompt_cache_miss_tokens": 348
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 383
       },
-      "raw": "接单最多的司机类型是“全职”，平均成交价为 33.03 元。",
+      "raw": "接单最多的是全职司机，他们的平均成交价是 33.03 元。",
       "error": null
     }
   ],
