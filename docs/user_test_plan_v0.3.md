@@ -81,7 +81,7 @@ python analyze_user_test_v3.py
 
 ## 8. 当前状态
 
-- [x] v0.3 控制台已准备，并通过 Streamlit AppTest 的 answer 分支冒烟测试（测试记录已删除）；
+- [x] v0.3 控制台已准备，并通过 Streamlit AppTest 的 answer 与 table 两个分支冒烟测试（测试记录已删除）；
 - [x] 汇总脚本准备；
 - [ ] 邀请参与者、采集真实记录；
 - [ ] 汇总并更新报告。
