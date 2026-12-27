@@ -1,10 +1,12 @@
-"""Ask an LLM to turn a Chinese question into one SQLite SELECT and run it.
+"""v0.2 CLI: turn a Chinese question into SQL, or ask for clarification first.
 
 Usage:
     python generate_sql.py "哪个小时的订单量最高？"
+    python generate_sql.py "最近订单是不是变少了？"
 
-The database is opened in read-only mode and the generated SQL is checked
-before execution. Results are limited to 100 rows.
+The v0.2 prompt lives in prompts/sql_assistant_v2.txt. The database is opened
+in read-only mode and generated SQL is checked before execution.
+The old v0.1 prompt is still used by eval_colloquial.py as the baseline.
 """
 
 from __future__ import annotations
@@ -73,19 +75,23 @@ def extract_sql(raw_text: str) -> str:
 
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     start = next(
-        (i for i, line in enumerate(lines) if re.match(r"(?i)^select\b", line)),
+        (
+            i
+            for i, line in enumerate(lines)
+            if re.match(r"(?i)^(select|with)\b", line)
+        ),
         None,
     )
     if start is None:
-        raise ValueError("模型没有返回以 SELECT 开头的 SQL。")
+        raise ValueError("模型没有返回以 SELECT/WITH 开头的 SQL。")
 
     sql = "\n".join(lines[start:]).strip()
     # Accept a single trailing semicolon, but reject stacked statements.
     sql = sql.rstrip(";").strip()
     if ";" in sql:
         raise ValueError("模型返回了多条 SQL，已拒绝执行。")
-    if not re.match(r"(?is)^select\b", sql):
-        raise ValueError("只允许执行一条 SELECT。")
+    if not re.match(r"(?is)^(select|with)\b", sql):
+        raise ValueError("只允许执行一条 SELECT（包括 WITH 子查询）。")
     if FORBIDDEN.search(sql):
         raise ValueError("模型 SQL 包含不允许的写操作关键词，已拒绝执行。")
     return sql
@@ -102,27 +108,23 @@ def run_select(sql: str) -> pd.DataFrame:
 
 
 def main() -> None:
+    # Import here to avoid a circular import: assistant_v2 reuses helpers above.
+    from assistant_v2 import ask_v2
+
     question = " ".join(sys.argv[1:]).strip() or "哪个小时的订单量最高？"
-    client, model = make_client()
-
-    system_prompt = (
-        "你是一个严谨的 SQLite 数据分析助手。请只输出一条 SQLite SELECT 语句，"
-        "不要解释，不要 markdown 代码块。只使用下面给出的字段，不要编造表或字段。\n"
-        + SCHEMA
-    )
-
-    response = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": question},
-        ],
-    )
-    raw_sql = response.choices[0].message.content or ""
+    response = ask_v2(question)
     print("问题：", question)
-    print("模型原始输出：\n", raw_sql)
+    print("模型原始输出：\n", response.get("raw", ""))
 
-    sql = extract_sql(raw_sql)
+    if response["type"] == "clarify":
+        print("\n模型认为需要先澄清：\n", response["message"])
+        print("\n没有执行 SQL。")
+        return
+    if response["type"] != "sql":
+        print("\n模型回复无法解析：", response.get("message"))
+        return
+
+    sql = response["sql"]
     print("\n通过安全校验的 SQL：\n", sql)
 
     try:

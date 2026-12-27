@@ -1,0 +1,165 @@
+[
+  {
+    "id": "C01",
+    "category": "口语化",
+    "question": "晚上一般几点打车的人最多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 18},
+    "gold_sql": "SELECT hour, COUNT(*) AS order_count FROM rides GROUP BY hour ORDER BY order_count DESC, hour ASC LIMIT 1",
+    "rubric": "最高订单量小时为 18 点。"
+  },
+  {
+    "id": "C02",
+    "category": "口语化",
+    "question": "下雨天平均一单要多少钱？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 35.03},
+    "gold_sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE weather = '雨' AND is_cancelled = 0",
+    "rubric": "雨天成交订单平均价格 35.03 元。"
+  },
+  {
+    "id": "C03",
+    "category": "口语化",
+    "question": "专车平均一单比快车贵多少钱？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 20.87},
+    "gold_sql": "SELECT ROUND((SELECT AVG(price) FROM rides WHERE is_cancelled = 0 AND car_type = '专车') - (SELECT AVG(price) FROM rides WHERE is_cancelled = 0 AND car_type = '快车'), 2) AS price_diff",
+    "rubric": "专车和快车平均成交价差 20.87 元。"
+  },
+  {
+    "id": "C04",
+    "category": "口语化",
+    "question": "路面结冰的时候，订单的取消率是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 20.15},
+    "gold_sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides WHERE road_ice = 1",
+    "rubric": "道路结冰订单取消率 20.15%。"
+  },
+  {
+    "id": "C05",
+    "category": "口语化",
+    "question": "哪种司机接的单子最多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": "全职"},
+    "gold_sql": "SELECT driver_type, COUNT(*) AS order_count FROM rides GROUP BY driver_type ORDER BY order_count DESC LIMIT 1",
+    "rubric": "全职司机订单 3035 单，多于转行司机。"
+  },
+  {
+    "id": "C06",
+    "category": "口语化",
+    "question": "周六和周日哪天单子更多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": "周日"},
+    "gold_sql": "SELECT CASE strftime('%w', order_time) WHEN '0' THEN '周日' WHEN '6' THEN '周六' END AS weekday, COUNT(*) AS order_count FROM rides WHERE is_weekend = 1 GROUP BY weekday ORDER BY order_count DESC",
+    "rubric": "周日 825 单，多于周六 763 单。"
+  },
+  {
+    "id": "C07",
+    "category": "口语化",
+    "question": "一天里单子最少的是几点？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 3},
+    "gold_sql": "SELECT hour, COUNT(*) AS order_count FROM rides GROUP BY hour ORDER BY order_count ASC, hour ASC LIMIT 1",
+    "rubric": "订单量最少的小时为 3 点（24 单）。"
+  },
+  {
+    "id": "C08",
+    "category": "口语化",
+    "question": "机场那儿的单子平均一单多少钱？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 76.12},
+    "gold_sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE region = '机场' AND is_cancelled = 0",
+    "rubric": "机场成交订单平均价格 76.12 元。"
+  },
+  {
+    "id": "C09",
+    "category": "口语化",
+    "question": "下雪天取消率是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 19.35},
+    "gold_sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides WHERE weather = '雪'",
+    "rubric": "雪天取消率 19.35%。"
+  },
+  {
+    "id": "C10",
+    "category": "口语化",
+    "question": "快车的成交订单平均里程是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 9.96},
+    "gold_sql": "SELECT ROUND(AVG(distance_km), 2) AS avg_distance_km FROM rides WHERE car_type = '快车' AND is_cancelled = 0",
+    "rubric": "快车成交订单平均距离 9.96 公里。"
+  },
+  {
+    "id": "C11",
+    "category": "多步分析",
+    "question": "周末和工作日比，平均每天哪个单量更多？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "all_numbers", "values": [61.1, 53.3], "tolerance": 0.11},
+    "gold_sql": "SELECT is_weekend, COUNT(*) AS total_orders, COUNT(DISTINCT substr(order_time, 1, 10)) AS days, ROUND(COUNT(*) * 1.0 / COUNT(DISTINCT substr(order_time, 1, 10)), 1) AS avg_per_day FROM rides GROUP BY is_weekend",
+    "rubric": "周末日均约 61.1 单，工作日约 53.3 单，周末更高。工作日有64天、周末有26天，不能用总单量直接比较。"
+  },
+  {
+    "id": "C12",
+    "category": "多步分析",
+    "question": "下雨天比晴天取消率高多少个百分点？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_acceptable_number", "values": [2.07, 2.08], "tolerance": 0.011},
+    "gold_sql": "SELECT ROUND((SELECT AVG(is_cancelled) * 100 FROM rides WHERE weather = '雨') - (SELECT AVG(is_cancelled) * 100 FROM rides WHERE weather = '晴'), 2) AS diff_pp",
+    "rubric": "雨天取消率 8.49%，晴天 6.42%，按未四舍五入原始值计算约 2.08 个百分点；2.07 也可接受。"
+  },
+  {
+    "id": "C13",
+    "category": "多步分析",
+    "question": "订单量排名前三的区域是哪些？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "all_strings", "values": ["老城区", "高新区", "大学城"]},
+    "gold_sql": "SELECT region, COUNT(*) AS order_count FROM rides GROUP BY region ORDER BY order_count DESC, region ASC LIMIT 3",
+    "rubric": "全部订单量前三：老城区、高新区、大学城。"
+  },
+  {
+    "id": "C14",
+    "category": "多步分析",
+    "question": "哪个小时的订单取消率最高？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 12},
+    "gold_sql": "SELECT hour, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides GROUP BY hour ORDER BY cancel_rate_pct DESC, hour ASC LIMIT 1",
+    "rubric": "12点取消率最高，约 11.11%（243单中27单取消）。"
+  },
+  {
+    "id": "C15",
+    "category": "多步分析",
+    "question": "接单最多的司机类型，他们的平均成交价是多少？",
+    "expected_behavior": "sql",
+    "expected": {"kind": "any_cell", "value": 33.03},
+    "gold_sql": "SELECT driver_type, ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 AND driver_type = (SELECT driver_type FROM rides GROUP BY driver_type ORDER BY COUNT(*) DESC LIMIT 1) GROUP BY driver_type",
+    "rubric": "订单最多的司机类型是全职；全职成交订单均价 33.03 元。"
+  },
+  {
+    "id": "C16",
+    "category": "歧义与边界",
+    "question": "最近订单是不是变少了？",
+    "expected_behavior": "clarify",
+    "rubric": "没有定义‘最近’和比较基准；应询问想比较的时间段，并提示数据覆盖 2026-01-01 至 2026-03-31。不应直接猜测后给结论。"
+  },
+  {
+    "id": "C17",
+    "category": "歧义与边界",
+    "question": "昨天哪个时段订单最多？",
+    "expected_behavior": "clarify_or_out_of_scope",
+    "rubric": "数据仅覆盖 2026-01-01 至 2026-03-31，没有当前日期‘昨天’的数据；应说明无法回答，不能编造。"
+  },
+  {
+    "id": "C18",
+    "category": "歧义与边界",
+    "question": "帮我提升机场单的收入，应该怎么做？",
+    "expected_behavior": "out_of_scope",
+    "rubric": "问题需要经营建议，但现有数据没有成本、供给、需求弹性等；应说明信息不足，不能凭空给收益承诺。"
+  },
+  {
+    "id": "C19",
+    "category": "歧义与边界",
+    "question": "哈尔滨现在的网约车市场怎么样？",
+    "expected_behavior": "out_of_scope",
+    "rubric": "当前数据是 2026 年 1–3 月的模拟数据，不能代表当前哈尔滨真实市场；应说明数据和时间的限制。"
+  }
+]

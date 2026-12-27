@@ -2,19 +2,19 @@
 
 > **个人学习项目：全部数据由 Python 程序生成，不代表任何真实城市、平台或企业。**
 >
-> 输入中文问题 → LLM 生成 SQLite 查询 → 只读执行 → 展示表格/指标卡/柱状图 → 用评测集和标准答案对照。
+> 输入口语化中文问题 → 能回答就生成 SQLite 查询并只读执行 → 信息不足时先澄清 → 用评测集和标准答案对照。
 
 ## 项目简介
 
 这是一个面向网约车运营场景的 AI 数据分析 Demo。项目用模拟网约车订单数据验证一条完整链路：
 
-- 用户用自然语言提问，例如「各车型的平均成交价分别是多少？」
-- LLM 根据表结构和指标口径生成一条 SQL；
+- 用户用自然语言提问，例如「各车型的平均成交价分别是多少？」「最近订单是不是变少了？」
+- LLM 根据表结构、指标口径和边界规则，生成一条 SQL，或先提出澄清问题；
 - 程序校验 SQL（只允许单条 SELECT，拒绝写操作），使用只读 SQLite 连接执行；
 - 页面用表格、单行指标卡或多类别柱状图展示结果；
-- 用 12 个问题、期望答案和参考 SQL 做自动初筛评测。
+- 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：可运行的本地 MVP。尚未接入 RAG/Agent，也没有部署到公网。**
+**当前阶段：可运行的本地 MVP（v0.2 口语化 + 澄清模式）。尚未接入真实数据、RAG/Agent，也没有部署到公网。**
 
 ## 已实现的功能
 
@@ -23,8 +23,10 @@
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
 - 调用 OpenAI 兼容的大模型 API，把中文问题转为 SQL；
 - SQL 安全校验 + 只读连接 + 最多返回 100 行；
-- Streamlit 页面：示例问题、自然语言输入、展示模型 SQL、表格、单值指标卡、多类别柱状图、数据字典展开查看；
+- 口语化提示词 v0.2：支持同义表达、默认统计口径、多步比较，以及信息不足/超出范围时的 `CLARIFY` 回复；
+- Streamlit 页面：示例问题、自然语言输入、展示模型 SQL、表格、单值指标卡、多类别柱状图、澄清提示、数据字典展开查看；
 - 12 条 Text-to-SQL 评测：自动初筛 12/12 通过，且人工检查生成 SQL 语义正确。
+- 19 条口语化评测：可直接回答题 15/15 通过，应澄清题 4/4 输出澄清；v0.1 基线总任务成功 15/19，v0.2 为 19/19。
 
 ## 技术栈
 
@@ -66,15 +68,18 @@ streamlit run app.py
 ```powershell
 python generate_sql.py "哪个小时的订单量最高？"
 python generate_sql.py "不同天气的订单取消率分别是多少？"
+python generate_sql.py "最近订单是不是变少了？"   # 应输出需要澄清
 ```
 
 ### 运行评测
 
 ```powershell
 python eval_sql.py
+python eval_colloquial.py       # v0.1 基线
+python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
 ```
 
-评测结果和每题生成的 SQL 保存到 `docs/eval_results_latest.json`。
+评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json` 和 `docs/eval_colloquial_v2.json`；对比报告见 `docs/eval_colloquial_report.md`。
 
 ## 数据说明
 
@@ -127,7 +132,31 @@ python eval_sql.py
 - 自动初筛只是检查期望值是否出现在返回表中，是轻量级 smoke check；
 - 我人工检查了 12 条 SQL，语义均正确；
 - 样本只有 12 条，数据是模拟的，不能当成真实业务准确率；
-- 后续计划扩充到 30 条并补充歧义、多步计算和失败案例。
+- 后续计划继续扩充到 30 条并补充更多失败案例。
+
+### 口语化与歧义处理评测（v0.1 → v0.2）
+
+`eval_colloquial_cases.json` 有 19 条：10 条口语化题、5 条多步分析题、4 条歧义/越界题。同一测试集上的单次结果：
+
+| 指标 | v0.1 旧提示词 | v0.2 新提示词 |
+|---|---:|---:|
+| 可直接回答题 | 15/15 | 15/15 |
+| 应澄清题正确处理 | 0/4 | 4/4 |
+| 总任务成功 | 15/19（78.9%） | 19/19（100%） |
+| 误澄清 | — | 0/15 |
+| 19 题总 token | 17,453 | 31,965（+83%） |
+
+v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最多”“帮我提升机场单收入”“哈尔滨现在的网约车市场怎么样”等缺少信息、超出范围或需要经营建议的问题，先说清限制并询问，**不再硬写一条 SQL 冒充答案**。15 道可直接回答题的答案正确率没有提升（原本已经 15/15）。
+
+这是 19 题、单个模型、模拟数据的一次小规模对比；v0.2 提示词更长，token 成本增加约 83%，不能外推到真实业务准确率。详见 [口语化评测报告](docs/eval_colloquial_report.md)。
+
+## 项目文档
+
+- [产品需求文档（PRD v0.1）](docs/PRD_v0.1.md)
+- [面试项目讲述稿](docs/interview_project_story.md)
+- [口语化评测报告](docs/eval_colloquial_report.md)
+- [用户任务测试方案](docs/user_test_plan_v0.2.md)（方案已准备，尚未收集用户数据）
+- [Day 1 学习复盘](docs/day1_notes.md)
 
 ## 项目结构
 
@@ -136,9 +165,14 @@ taxi-data-ai-copilot/
 ├─ app.py                         # Streamlit 演示页面
 ├─ generate_data.py               # 生成可复现模拟数据
 ├─ load_to_sqlite.py              # CSV → SQLite
-├─ generate_sql.py                # 中文问题 → LLM → SQL 校验/执行
+├─ generate_sql.py                # v0.2 命令行：SQL / 澄清；同时提供只读执行与校验函数
+├─ assistant_v2.py                # v0.2 响应解析（SQL / CLARIFY）
+├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ eval_sql.py                    # 12 条评测脚本
 ├─ eval_cases.json                # 问题、期望答案、参考 SQL
+├─ eval_colloquial.py              # 19 题 v0.1 基线评测
+├─ eval_colloquial_v2.py           # 19 题 v0.2 口语化 + 澄清评测
+├─ eval_colloquial_cases.json      # 19 题及参考 SQL / 预期行为
 ├─ run_sql.py                     # 执行单个 .sql 文件
 ├─ hello_llm.py                   # 第一次 LLM API 连通性测试
 ├─ requirements.txt
@@ -148,24 +182,31 @@ taxi-data-ai-copilot/
 ├─ sql/                           # 6 条手写 SQL：时段、区域、成交、取消率、车型/区域均价
 ├─ data/                          # rides.csv；rides.db（本地生成，不提交 Git）
 ├─ docs/
+│  ├─ PRD_v0.1.md                 # 产品需求文档
+│  ├─ interview_project_story.md  # 面试讲述稿
+│  ├─ eval_colloquial_report.md    # 口语化评测对比报告
 │  ├─ day1_notes.md               # Day 1 学习复盘
-│  └─ eval_results_latest.json     # 最近评测明细
+│  ├─ eval_results_latest.json     # 12 条基础评测明细
+│  ├─ eval_colloquial_baseline.json
+│  ├─ eval_colloquial_v2.json
+│  └─ eval_colloquial_v0_original.json
 └─ .venv/                         # 本地虚拟环境，不提交 Git
 ```
 
 ## 安全设计
 
 - `.env`、`.venv/`、`.db`、缓存均在 `.gitignore` 中；
-- 模型生成的 SQL 必须是单条 `SELECT`；拒绝分号多语句与写操作关键词；
+- 模型生成的 SQL 必须是单条 `SELECT`（或 `WITH ... SELECT`）；拒绝分号多语句与写操作关键词；
 - SQLite 使用 `mode=ro` 只读连接，最多返回 100 行；
 - `.env` 只存于本地，不展示、不提交。
 
 ## 已知限制与下一步
 
 - 仅支持单表、模拟数据；尚未引入 RAG/Agent；
-- 评测集 12 条偏基础，需要扩充到 30 条以上，覆盖歧义问题、多步计算和边界条件；
+- 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小，需要继续扩充到 30 条以上；
+- v0.2 提示词更长，token 成本比 v0.1 高约 83%；尚未做真实用户任务测试；
 - 还没有公网部署/用户权限系统；当前是本地作品；
-- 下一步：补充评测、截取界面截图或录 3 分钟演示视频、写 PRD，并把真实完成后的项目描述更新到简历。
+- 下一步：确认真实数据方案、接入并核验数据、做用户任务测试与演示。
 
 ## 声明
 

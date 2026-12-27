@@ -5,7 +5,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from generate_sql import SCHEMA, extract_sql, make_client, run_select
+from assistant_v2 import ask_v2
+from generate_sql import SCHEMA, run_select
 
 
 ROOT = Path(__file__).resolve().parent
@@ -19,12 +20,8 @@ EXAMPLES = [
     "哪种车型的平均成交价最高？",
     "哪个小时的订单量最高？",
     "雪天的取消率是多少（百分比，保留两位小数）？",
+    "最近订单是不是变少了？",
 ]
-
-
-@st.cache_resource(show_spinner=False)
-def get_client():
-    return make_client()
 
 
 @st.cache_data
@@ -105,7 +102,7 @@ with st.sidebar:
     st.caption("数据为 Python 程序生成的模拟数据，不代表任何真实城市或平台。")
 
 st.title("网约车运营数据 AI 分析助手")
-st.caption("输入中文问题 → LLM 生成 SQL → 只读查询 SQLite → 显示结果表")
+st.caption("输入口语化中文问题 → 能查就生成 SQL → 只读查询；信息不足时先澄清，不硬猜")
 
 question = st.text_input("你想了解什么？", key="question")
 
@@ -113,35 +110,39 @@ if st.button("开始分析", type="primary"):
     if not question.strip():
         st.warning("请先输入一个问题。")
     else:
-        with st.spinner("模型正在生成 SQL 并查询数据……"):
+        with st.spinner("模型正在理解问题……"):
             try:
-                client, model = get_client()
-                response = client.chat.completions.create(
-                    model=model,
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": (
-                                "你是一个严谨的 SQLite 数据分析助手。请只输出一条 SQLite SELECT 语句，"
-                                "不要解释，不要 markdown 代码块。只使用下面给出的字段，不要编造表或字段。\n"
-                                + SCHEMA
-                            ),
-                        },
-                        {"role": "user", "content": question},
-                    ],
-                )
-                raw_sql = response.choices[0].message.content or ""
-                sql = extract_sql(raw_sql)
-                result = run_select(sql)
+                response = ask_v2(question)
             except Exception as exc:
-                st.error("这次没有成功生成/执行 SQL，可以换个问法再试。")
+                st.error("这次没有成功调用模型，可以稍后再试。")
                 st.code(repr(exc))
             else:
-                st.markdown("#### 模型生成的 SQL")
-                st.code(sql, language="sql")
-                st.markdown("#### 查询结果")
-                render_result(result)
-                st.caption(f"模型：{model}　｜　自动检查仅表示 SQL 已通过只读校验，结果仍需人工核对。")
+                model = response.get("model", "")
+                if response["type"] == "clarify":
+                    st.info("需要先澄清，暂时不生成 SQL")
+                    st.markdown(response["message"])
+                    st.caption(
+                        "提示：补充时间范围、指标口径或分析目的后再试。"
+                        "信息不足时先澄清，是为了避免给出看似精确但实际不可靠的结果。"
+                    )
+                elif response["type"] == "sql":
+                    try:
+                        result = run_select(response["sql"])
+                    except Exception as exc:
+                        st.error("模型生成了 SQL，但执行失败。可以在下面看到 SQL 细节。")
+                        st.code(response["sql"], language="sql")
+                        st.code(repr(exc))
+                    else:
+                        st.markdown("#### 模型生成的 SQL")
+                        st.code(response["sql"], language="sql")
+                        st.markdown("#### 查询结果")
+                        render_result(result)
+                        st.caption("自动检查仅表示 SQL 已通过只读校验，结果仍需人工核对。")
+                else:
+                    st.error("模型回复格式无法解析，暂时没有执行任何 SQL。")
+                    st.code(response.get("raw", ""))
+                if response["type"] != "invalid":
+                    st.caption(f"模型：{model}　｜　v0.2 口语化 + 澄清模式")
 
 with st.expander("查看数据表结构与口径"):
     st.code(SCHEMA)

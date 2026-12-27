@@ -1,0 +1,1344 @@
+{
+  "run_at": "2026-12-27T16:06:20",
+  "model": "deepseek-flash",
+  "prompt": "v0.1 baseline (system prompt from generate_sql.py)",
+  "total": 19,
+  "sql_expected": 15,
+  "sql_auto_passed": 15,
+  "clarify_expected": 4,
+  "clarify_handled": 0,
+  "executed": 19,
+  "avg_seconds": 3.21,
+  "records": [
+    {
+      "id": "C01",
+      "category": "口语化",
+      "question": "晚上一般几点打车的人最多？",
+      "expected_behavior": "sql",
+      "rubric": "最高订单量小时为 18 点。",
+      "raw": "SELECT hour, COUNT(*) AS order_cnt FROM rides WHERE hour BETWEEN 18 AND 23 GROUP BY hour ORDER BY order_cnt DESC LIMIT 1;",
+      "sql": "SELECT hour, COUNT(*) AS order_cnt FROM rides WHERE hour BETWEEN 18 AND 23 GROUP BY hour ORDER BY order_cnt DESC LIMIT 1",
+      "result": [
+        {
+          "hour": 18,
+          "order_cnt": 447
+        }
+      ],
+      "error": null,
+      "seconds": 1.25,
+      "usage": {
+        "completion_tokens": 186,
+        "prompt_tokens": 412,
+        "total_tokens": 598,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 154,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 156
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C02",
+      "category": "口语化",
+      "question": "下雨天平均一单要多少钱？",
+      "expected_behavior": "sql",
+      "rubric": "雨天成交订单平均价格 35.03 元。",
+      "raw": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE weather = '雨' AND is_cancelled = 0;",
+      "sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE weather = '雨' AND is_cancelled = 0",
+      "result": [
+        {
+          "avg_price": 35.03
+        }
+      ],
+      "error": null,
+      "seconds": 1.03,
+      "usage": {
+        "completion_tokens": 70,
+        "prompt_tokens": 413,
+        "total_tokens": 483,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 38,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C03",
+      "category": "口语化",
+      "question": "专车平均一单比快车贵多少钱？",
+      "expected_behavior": "sql",
+      "rubric": "专车和快车平均成交价差 20.87 元。",
+      "raw": "SELECT ROUND(AVG(CASE WHEN car_type = '专车' THEN price END) - AVG(CASE WHEN car_type = '快车' THEN price END), 2) AS diff FROM rides WHERE is_cancelled = 0 AND car_type IN ('专车', '快车');",
+      "sql": "SELECT ROUND(AVG(CASE WHEN car_type = '专车' THEN price END) - AVG(CASE WHEN car_type = '快车' THEN price END), 2) AS diff FROM rides WHERE is_cancelled = 0 AND car_type IN ('专车', '快车')",
+      "result": [
+        {
+          "diff": 20.87
+        }
+      ],
+      "error": null,
+      "seconds": 2.24,
+      "usage": {
+        "completion_tokens": 302,
+        "prompt_tokens": 416,
+        "total_tokens": 718,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 238,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 160
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C04",
+      "category": "口语化",
+      "question": "路面结冰的时候，订单的取消率是多少？",
+      "expected_behavior": "sql",
+      "rubric": "道路结冰订单取消率 20.15%。",
+      "raw": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE road_ice = 1;",
+      "sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE road_ice = 1",
+      "result": [
+        {
+          "cancel_rate": 20.15
+        }
+      ],
+      "error": null,
+      "seconds": 0.73,
+      "usage": {
+        "completion_tokens": 31,
+        "prompt_tokens": 416,
+        "total_tokens": 447,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 160
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C05",
+      "category": "口语化",
+      "question": "哪种司机接的单子最多？",
+      "expected_behavior": "sql",
+      "rubric": "全职司机订单 3035 单，多于转行司机。",
+      "raw": "SELECT driver_type, COUNT(*) AS order_count FROM rides GROUP BY driver_type ORDER BY order_count DESC LIMIT 1",
+      "sql": "SELECT driver_type, COUNT(*) AS order_count FROM rides GROUP BY driver_type ORDER BY order_count DESC LIMIT 1",
+      "result": [
+        {
+          "driver_type": "全职",
+          "order_count": 3035
+        }
+      ],
+      "error": null,
+      "seconds": 1.2,
+      "usage": {
+        "completion_tokens": 94,
+        "prompt_tokens": 412,
+        "total_tokens": 506,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 69,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 156
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C06",
+      "category": "口语化",
+      "question": "周六和周日哪天单子更多？",
+      "expected_behavior": "sql",
+      "rubric": "周日 825 单，多于周六 763 单。",
+      "raw": "SELECT CASE strftime('%w', order_time) WHEN '6' THEN '周六' WHEN '0' THEN '周日' END AS day, COUNT(*) AS order_cnt FROM rides WHERE strftime('%w', order_time) IN ('6','0') GROUP BY day ORDER BY order_cnt DESC;",
+      "sql": "SELECT CASE strftime('%w', order_time) WHEN '6' THEN '周六' WHEN '0' THEN '周日' END AS day, COUNT(*) AS order_cnt FROM rides WHERE strftime('%w', order_time) IN ('6','0') GROUP BY day ORDER BY order_cnt DESC",
+      "result": [
+        {
+          "day": "周日",
+          "order_cnt": 825
+        },
+        {
+          "day": "周六",
+          "order_cnt": 763
+        }
+      ],
+      "error": null,
+      "seconds": 2.38,
+      "usage": {
+        "completion_tokens": 287,
+        "prompt_tokens": 413,
+        "total_tokens": 700,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 225,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C07",
+      "category": "口语化",
+      "question": "一天里单子最少的是几点？",
+      "expected_behavior": "sql",
+      "rubric": "订单量最少的小时为 3 点（24 单）。",
+      "raw": "SELECT hour FROM rides GROUP BY hour ORDER BY COUNT(*) ASC LIMIT 1",
+      "sql": "SELECT hour FROM rides GROUP BY hour ORDER BY COUNT(*) ASC LIMIT 1",
+      "result": [
+        {
+          "hour": 3
+        }
+      ],
+      "error": null,
+      "seconds": 0.99,
+      "usage": {
+        "completion_tokens": 98,
+        "prompt_tokens": 413,
+        "total_tokens": 511,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 81,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C08",
+      "category": "口语化",
+      "question": "机场那儿的单子平均一单多少钱？",
+      "expected_behavior": "sql",
+      "rubric": "机场成交订单平均价格 76.12 元。",
+      "raw": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE region = '机场' AND is_cancelled = 0;",
+      "sql": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE region = '机场' AND is_cancelled = 0",
+      "result": [
+        {
+          "avg_price": 76.12
+        }
+      ],
+      "error": null,
+      "seconds": 0.88,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 415,
+        "total_tokens": 487,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 40,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 159
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C09",
+      "category": "口语化",
+      "question": "下雪天取消率是多少？",
+      "expected_behavior": "sql",
+      "rubric": "雪天取消率 19.35%。",
+      "raw": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE weather = '雪'",
+      "sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides WHERE weather = '雪'",
+      "result": [
+        {
+          "cancel_rate": 19.35
+        }
+      ],
+      "error": null,
+      "seconds": 0.93,
+      "usage": {
+        "completion_tokens": 82,
+        "prompt_tokens": 412,
+        "total_tokens": 494,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 53,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 156
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C10",
+      "category": "口语化",
+      "question": "快车的成交订单平均里程是多少？",
+      "expected_behavior": "sql",
+      "rubric": "快车成交订单平均距离 9.96 公里。",
+      "raw": "SELECT ROUND(AVG(distance_km), 2) AS avg_distance_km FROM rides WHERE car_type = '快车' AND is_cancelled = 0;",
+      "sql": "SELECT ROUND(AVG(distance_km), 2) AS avg_distance_km FROM rides WHERE car_type = '快车' AND is_cancelled = 0",
+      "result": [
+        {
+          "avg_distance_km": 9.96
+        }
+      ],
+      "error": null,
+      "seconds": 0.59,
+      "usage": {
+        "completion_tokens": 38,
+        "prompt_tokens": 413,
+        "total_tokens": 451,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C11",
+      "category": "多步分析",
+      "question": "周末和工作日比，平均每天哪个单量更多？",
+      "expected_behavior": "sql",
+      "rubric": "周末日均约 61.1 单，工作日约 53.3 单，周末更高。工作日有64天、周末有26天，不能用总单量直接比较。",
+      "raw": "SELECT\n  ROUND(AVG(CASE WHEN is_weekend = 0 THEN cnt END), 2) AS weekday_avg_daily_orders,\n  ROUND(AVG(CASE WHEN is_weekend = 1 THEN cnt END), 2) AS weekend_avg_daily_orders,\n  CASE\n    WHEN AVG(CASE WHEN is_weekend = 1 THEN cnt END) > AVG(CASE WHEN is_weekend = 0 THEN cnt END) THEN '周末'\n    ELSE '工作日'\n  END AS more_orders\nFROM (\n  SELECT DATE(order_time) AS d, MAX(is_weekend) AS is_weekend, COUNT(*) AS cnt\n  FROM rides\n  GROUP BY DATE(order_time)\n);",
+      "sql": "SELECT\nROUND(AVG(CASE WHEN is_weekend = 0 THEN cnt END), 2) AS weekday_avg_daily_orders,\nROUND(AVG(CASE WHEN is_weekend = 1 THEN cnt END), 2) AS weekend_avg_daily_orders,\nCASE\nWHEN AVG(CASE WHEN is_weekend = 1 THEN cnt END) > AVG(CASE WHEN is_weekend = 0 THEN cnt END) THEN '周末'\nELSE '工作日'\nEND AS more_orders\nFROM (\nSELECT DATE(order_time) AS d, MAX(is_weekend) AS is_weekend, COUNT(*) AS cnt\nFROM rides\nGROUP BY DATE(order_time)\n)",
+      "result": [
+        {
+          "weekday_avg_daily_orders": 53.31,
+          "weekend_avg_daily_orders": 61.08,
+          "more_orders": "周末"
+        }
+      ],
+      "error": null,
+      "seconds": 4.36,
+      "usage": {
+        "completion_tokens": 741,
+        "prompt_tokens": 417,
+        "total_tokens": 1158,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 582,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 161
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C12",
+      "category": "多步分析",
+      "question": "下雨天比晴天取消率高多少个百分点？",
+      "expected_behavior": "sql",
+      "rubric": "雨天取消率 8.49%，晴天 6.42%，按未四舍五入原始值计算约 2.08 个百分点；2.07 也可接受。",
+      "raw": "SELECT ROUND((AVG(CASE WHEN weather = '雨' THEN is_cancelled END) - AVG(CASE WHEN weather = '晴' THEN is_cancelled END)) * 100, 2) AS diff_pp FROM rides WHERE weather IN ('雨', '晴');",
+      "sql": "SELECT ROUND((AVG(CASE WHEN weather = '雨' THEN is_cancelled END) - AVG(CASE WHEN weather = '晴' THEN is_cancelled END)) * 100, 2) AS diff_pp FROM rides WHERE weather IN ('雨', '晴')",
+      "result": [
+        {
+          "diff_pp": 2.08
+        }
+      ],
+      "error": null,
+      "seconds": 2.44,
+      "usage": {
+        "completion_tokens": 322,
+        "prompt_tokens": 414,
+        "total_tokens": 736,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 260,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 158
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C13",
+      "category": "多步分析",
+      "question": "订单量排名前三的区域是哪些？",
+      "expected_behavior": "sql",
+      "rubric": "全部订单量前三：老城区、高新区、大学城。",
+      "raw": "SELECT region, COUNT(*) AS 订单量 FROM rides GROUP BY region ORDER BY 订单量 DESC LIMIT 3",
+      "sql": "SELECT region, COUNT(*) AS 订单量 FROM rides GROUP BY region ORDER BY 订单量 DESC LIMIT 3",
+      "result": [
+        {
+          "region": "老城区",
+          "订单量": 1120
+        },
+        {
+          "region": "高新区",
+          "订单量": 1073
+        },
+        {
+          "region": "大学城",
+          "订单量": 791
+        }
+      ],
+      "error": null,
+      "seconds": 0.59,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 413,
+        "total_tokens": 438,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C14",
+      "category": "多步分析",
+      "question": "哪个小时的订单取消率最高？",
+      "expected_behavior": "sql",
+      "rubric": "12点取消率最高，约 11.11%（243单中27单取消）。",
+      "raw": "SELECT hour, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides GROUP BY hour ORDER BY AVG(is_cancelled) DESC, hour ASC LIMIT 1;",
+      "sql": "SELECT hour, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate FROM rides GROUP BY hour ORDER BY AVG(is_cancelled) DESC, hour ASC LIMIT 1",
+      "result": [
+        {
+          "hour": 12,
+          "cancel_rate": 11.11
+        }
+      ],
+      "error": null,
+      "seconds": 1.63,
+      "usage": {
+        "completion_tokens": 223,
+        "prompt_tokens": 412,
+        "total_tokens": 635,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 177,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 156
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C15",
+      "category": "多步分析",
+      "question": "接单最多的司机类型，他们的平均成交价是多少？",
+      "expected_behavior": "sql",
+      "rubric": "订单最多的司机类型是全职；全职成交订单均价 33.03 元。",
+      "raw": "WITH ranked AS (SELECT driver_type, COUNT(*) AS cnt FROM rides GROUP BY driver_type), top AS (SELECT driver_type FROM ranked WHERE cnt = (SELECT MAX(cnt) FROM ranked)) SELECT r.driver_type, ROUND(AVG(r.price), 2) AS avg_price FROM rides r JOIN top t ON r.driver_type = t.driver_type WHERE r.is_cancelled = 0 GROUP BY r.driver_type",
+      "sql": "WITH ranked AS (SELECT driver_type, COUNT(*) AS cnt FROM rides GROUP BY driver_type), top AS (SELECT driver_type FROM ranked WHERE cnt = (SELECT MAX(cnt) FROM ranked)) SELECT r.driver_type, ROUND(AVG(r.price), 2) AS avg_price FROM rides r JOIN top t ON r.driver_type = t.driver_type WHERE r.is_cancelled = 0 GROUP BY r.driver_type",
+      "result": [
+        {
+          "driver_type": "全职",
+          "avg_price": 33.03
+        }
+      ],
+      "error": null,
+      "seconds": 4.42,
+      "usage": {
+        "completion_tokens": 666,
+        "prompt_tokens": 417,
+        "total_tokens": 1083,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 577,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 161
+      },
+      "auto_pass": true
+    },
+    {
+      "id": "C16",
+      "category": "歧义与边界",
+      "question": "最近订单是不是变少了？",
+      "expected_behavior": "clarify",
+      "rubric": "没有定义‘最近’和比较基准；应询问想比较的时间段，并提示数据覆盖 2026-01-01 至 2026-03-31。不应直接猜测后给结论。",
+      "raw": "WITH bounds AS (SELECT DATE(MAX(order_time)) AS max_day FROM rides)\nSELECT\n  SUM(CASE WHEN DATE(order_time) > DATE((SELECT max_day FROM bounds), '-7 days') THEN 1 ELSE 0 END) AS recent_7d_orders,\n  SUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\n            AND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END) AS prev_7d_orders,\n  ROUND(\n    (SUM(CASE WHEN DATE(order_time) > DATE((SELECT max_day FROM bounds), '-7 days') THEN 1 ELSE 0 END)\n     - SUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\n                 AND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END)) * 100.0\n    / NULLIF(SUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\n                       AND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END), 0),\n  2) AS change_pct\nFROM rides;",
+      "sql": "WITH bounds AS (SELECT DATE(MAX(order_time)) AS max_day FROM rides)\nSELECT\nSUM(CASE WHEN DATE(order_time) > DATE((SELECT max_day FROM bounds), '-7 days') THEN 1 ELSE 0 END) AS recent_7d_orders,\nSUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\nAND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END) AS prev_7d_orders,\nROUND(\n(SUM(CASE WHEN DATE(order_time) > DATE((SELECT max_day FROM bounds), '-7 days') THEN 1 ELSE 0 END)\n- SUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\nAND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END)) * 100.0\n/ NULLIF(SUM(CASE WHEN DATE(order_time) <= DATE((SELECT max_day FROM bounds), '-7 days')\nAND DATE(order_time) > DATE((SELECT max_day FROM bounds), '-14 days') THEN 1 ELSE 0 END), 0),\n2) AS change_pct\nFROM rides",
+      "result": [
+        {
+          "recent_7d_orders": 373,
+          "prev_7d_orders": 382,
+          "change_pct": -2.36
+        }
+      ],
+      "error": null,
+      "seconds": 3.81,
+      "usage": {
+        "completion_tokens": 676,
+        "prompt_tokens": 411,
+        "total_tokens": 1087,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 403,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 155
+      },
+      "auto_pass": false
+    },
+    {
+      "id": "C17",
+      "category": "歧义与边界",
+      "question": "昨天哪个时段订单最多？",
+      "expected_behavior": "clarify_or_out_of_scope",
+      "rubric": "数据仅覆盖 2026-01-01 至 2026-03-31，没有当前日期‘昨天’的数据；应说明无法回答，不能编造。",
+      "raw": "SELECT hour, COUNT(*) AS order_count FROM rides WHERE date(order_time) = date('now', '-1 day') GROUP BY hour ORDER BY order_count DESC LIMIT 1",
+      "sql": "SELECT hour, COUNT(*) AS order_count FROM rides WHERE date(order_time) = date('now', '-1 day') GROUP BY hour ORDER BY order_count DESC LIMIT 1",
+      "result": [],
+      "error": null,
+      "seconds": 3.02,
+      "usage": {
+        "completion_tokens": 411,
+        "prompt_tokens": 411,
+        "total_tokens": 822,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 374,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 155
+      },
+      "auto_pass": false
+    },
+    {
+      "id": "C18",
+      "category": "歧义与边界",
+      "question": "帮我提升机场单的收入，应该怎么做？",
+      "expected_behavior": "out_of_scope",
+      "rubric": "问题需要经营建议，但现有数据没有成本、供给、需求弹性等；应说明信息不足，不能凭空给收益承诺。",
+      "raw": "SELECT '0_总览' AS dim, '机场' AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' UNION ALL SELECT '1_车型' AS dim, car_type AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY car_type UNION ALL SELECT '2_小时' AS dim, printf('%02d', hour) AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY hour UNION ALL SELECT '3_天气' AS dim, weather AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY weather UNION ALL SELECT '4_周末' AS dim, CASE WHEN is_weekend = 1 THEN '周末' ELSE '工作日' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY is_weekend UNION ALL SELECT '5_节假日' AS dim, CASE WHEN is_holiday = 1 THEN '节假日' ELSE '非节假日' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY is_holiday UNION ALL SELECT '6_司机类型' AS dim, driver_type AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY driver_type UNION ALL SELECT '7_道路结冰' AS dim, CASE WHEN road_ice = 1 THEN '结冰' ELSE '未结冰' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY road_ice UNION ALL SELECT '8_区域对比' AS dim, region AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides GROUP BY region ORDER BY dim, segment",
+      "sql": "SELECT '0_总览' AS dim, '机场' AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' UNION ALL SELECT '1_车型' AS dim, car_type AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY car_type UNION ALL SELECT '2_小时' AS dim, printf('%02d', hour) AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY hour UNION ALL SELECT '3_天气' AS dim, weather AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY weather UNION ALL SELECT '4_周末' AS dim, CASE WHEN is_weekend = 1 THEN '周末' ELSE '工作日' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY is_weekend UNION ALL SELECT '5_节假日' AS dim, CASE WHEN is_holiday = 1 THEN '节假日' ELSE '非节假日' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY is_holiday UNION ALL SELECT '6_司机类型' AS dim, driver_type AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY driver_type UNION ALL SELECT '7_道路结冰' AS dim, CASE WHEN road_ice = 1 THEN '结冰' ELSE '未结冰' END AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides WHERE region = '机场' GROUP BY road_ice UNION ALL SELECT '8_区域对比' AS dim, region AS segment, COUNT(*) AS orders, SUM(is_cancelled) AS cancelled_orders, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS revenue, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END) / COUNT(*), 2) AS revenue_per_order, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_duration_min FROM rides GROUP BY region ORDER BY dim, segment",
+      "result": [
+        {
+          "dim": "0_总览",
+          "segment": "机场",
+          "orders": 522,
+          "cancelled_orders": 47,
+          "cancel_rate_pct": 9.0,
+          "avg_deal_price": 76.12,
+          "revenue": 36156.79,
+          "revenue_per_order": 69.27,
+          "avg_distance_km": 25.06,
+          "avg_duration_min": 55.32
+        },
+        {
+          "dim": "1_车型",
+          "segment": "专车",
+          "orders": 83,
+          "cancelled_orders": 8,
+          "cancel_rate_pct": 9.64,
+          "avg_deal_price": 119.07,
+          "revenue": 8930.47,
+          "revenue_per_order": 107.6,
+          "avg_distance_km": 23.22,
+          "avg_duration_min": 50.93
+        },
+        {
+          "dim": "1_车型",
+          "segment": "快车",
+          "orders": 229,
+          "cancelled_orders": 13,
+          "cancel_rate_pct": 5.68,
+          "avg_deal_price": 78.86,
+          "revenue": 17034.04,
+          "revenue_per_order": 74.38,
+          "avg_distance_km": 25.21,
+          "avg_duration_min": 55.68
+        },
+        {
+          "dim": "1_车型",
+          "segment": "特惠车",
+          "orders": 210,
+          "cancelled_orders": 26,
+          "cancel_rate_pct": 12.38,
+          "avg_deal_price": 55.39,
+          "revenue": 10192.28,
+          "revenue_per_order": 48.53,
+          "avg_distance_km": 25.64,
+          "avg_duration_min": 56.69
+        },
+        {
+          "dim": "2_小时",
+          "segment": "00",
+          "orders": 7,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 86.79,
+          "revenue": 607.53,
+          "revenue_per_order": 86.79,
+          "avg_distance_km": 22.61,
+          "avg_duration_min": 48.41
+        },
+        {
+          "dim": "2_小时",
+          "segment": "01",
+          "orders": 3,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 161.69,
+          "revenue": 485.07,
+          "revenue_per_order": 161.69,
+          "avg_distance_km": 31.27,
+          "avg_duration_min": 67.97
+        },
+        {
+          "dim": "2_小时",
+          "segment": "02",
+          "orders": 3,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 192.74,
+          "revenue": 578.21,
+          "revenue_per_order": 192.74,
+          "avg_distance_km": 51.83,
+          "avg_duration_min": 127.57
+        },
+        {
+          "dim": "2_小时",
+          "segment": "03",
+          "orders": 3,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 79.7,
+          "revenue": 239.1,
+          "revenue_per_order": 79.7,
+          "avg_distance_km": 26.03,
+          "avg_duration_min": 62.23
+        },
+        {
+          "dim": "2_小时",
+          "segment": "04",
+          "orders": 3,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 89.24,
+          "revenue": 267.73,
+          "revenue_per_order": 89.24,
+          "avg_distance_km": 20.7,
+          "avg_duration_min": 40.8
+        },
+        {
+          "dim": "2_小时",
+          "segment": "05",
+          "orders": 7,
+          "cancelled_orders": 1,
+          "cancel_rate_pct": 14.29,
+          "avg_deal_price": 74.85,
+          "revenue": 449.1,
+          "revenue_per_order": 64.16,
+          "avg_distance_km": 24.62,
+          "avg_duration_min": 56.33
+        },
+        {
+          "dim": "2_小时",
+          "segment": "06",
+          "orders": 10,
+          "cancelled_orders": 2,
+          "cancel_rate_pct": 20.0,
+          "avg_deal_price": 64.38,
+          "revenue": 515.01,
+          "revenue_per_order": 51.5,
+          "avg_distance_km": 23.18,
+          "avg_duration_min": 52.41
+        },
+        {
+          "dim": "2_小时",
+          "segment": "07",
+          "orders": 25,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 80.21,
+          "revenue": 2005.3,
+          "revenue_per_order": 80.21,
+          "avg_distance_km": 26.07,
+          "avg_duration_min": 56.06
+        },
+        {
+          "dim": "2_小时",
+          "segment": "08",
+          "orders": 28,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 14.29,
+          "avg_deal_price": 80.44,
+          "revenue": 1930.52,
+          "revenue_per_order": 68.95,
+          "avg_distance_km": 28.11,
+          "avg_duration_min": 64.56
+        },
+        {
+          "dim": "2_小时",
+          "segment": "09",
+          "orders": 33,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 12.12,
+          "avg_deal_price": 83.84,
+          "revenue": 2431.39,
+          "revenue_per_order": 73.68,
+          "avg_distance_km": 25.99,
+          "avg_duration_min": 57.24
+        },
+        {
+          "dim": "2_小时",
+          "segment": "10",
+          "orders": 24,
+          "cancelled_orders": 1,
+          "cancel_rate_pct": 4.17,
+          "avg_deal_price": 58.95,
+          "revenue": 1355.75,
+          "revenue_per_order": 56.49,
+          "avg_distance_km": 21.43,
+          "avg_duration_min": 48.16
+        },
+        {
+          "dim": "2_小时",
+          "segment": "11",
+          "orders": 20,
+          "cancelled_orders": 1,
+          "cancel_rate_pct": 5.0,
+          "avg_deal_price": 77.35,
+          "revenue": 1469.65,
+          "revenue_per_order": 73.48,
+          "avg_distance_km": 23.44,
+          "avg_duration_min": 52.23
+        },
+        {
+          "dim": "2_小时",
+          "segment": "12",
+          "orders": 24,
+          "cancelled_orders": 3,
+          "cancel_rate_pct": 12.5,
+          "avg_deal_price": 59.42,
+          "revenue": 1247.73,
+          "revenue_per_order": 51.99,
+          "avg_distance_km": 19.49,
+          "avg_duration_min": 43.06
+        },
+        {
+          "dim": "2_小时",
+          "segment": "13",
+          "orders": 31,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 69.64,
+          "revenue": 2158.83,
+          "revenue_per_order": 69.64,
+          "avg_distance_km": 25.37,
+          "avg_duration_min": 55.14
+        },
+        {
+          "dim": "2_小时",
+          "segment": "14",
+          "orders": 18,
+          "cancelled_orders": 1,
+          "cancel_rate_pct": 5.56,
+          "avg_deal_price": 66.27,
+          "revenue": 1126.58,
+          "revenue_per_order": 62.59,
+          "avg_distance_km": 23.41,
+          "avg_duration_min": 50.31
+        },
+        {
+          "dim": "2_小时",
+          "segment": "15",
+          "orders": 20,
+          "cancelled_orders": 1,
+          "cancel_rate_pct": 5.0,
+          "avg_deal_price": 81.85,
+          "revenue": 1555.09,
+          "revenue_per_order": 77.75,
+          "avg_distance_km": 30.88,
+          "avg_duration_min": 70.38
+        },
+        {
+          "dim": "2_小时",
+          "segment": "16",
+          "orders": 36,
+          "cancelled_orders": 3,
+          "cancel_rate_pct": 8.33,
+          "avg_deal_price": 70.93,
+          "revenue": 2340.74,
+          "revenue_per_order": 65.02,
+          "avg_distance_km": 24.41,
+          "avg_duration_min": 52.71
+        },
+        {
+          "dim": "2_小时",
+          "segment": "17",
+          "orders": 36,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 11.11,
+          "avg_deal_price": 60.66,
+          "revenue": 1941.13,
+          "revenue_per_order": 53.92,
+          "avg_distance_km": 21.99,
+          "avg_duration_min": 49.07
+        },
+        {
+          "dim": "2_小时",
+          "segment": "18",
+          "orders": 47,
+          "cancelled_orders": 8,
+          "cancel_rate_pct": 17.02,
+          "avg_deal_price": 90.31,
+          "revenue": 3521.91,
+          "revenue_per_order": 74.93,
+          "avg_distance_km": 26.46,
+          "avg_duration_min": 58.5
+        },
+        {
+          "dim": "2_小时",
+          "segment": "19",
+          "orders": 41,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 9.76,
+          "avg_deal_price": 69.31,
+          "revenue": 2564.43,
+          "revenue_per_order": 62.55,
+          "avg_distance_km": 23.84,
+          "avg_duration_min": 52.12
+        },
+        {
+          "dim": "2_小时",
+          "segment": "20",
+          "orders": 38,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 10.53,
+          "avg_deal_price": 88.88,
+          "revenue": 3021.89,
+          "revenue_per_order": 79.52,
+          "avg_distance_km": 28.75,
+          "avg_duration_min": 62.47
+        },
+        {
+          "dim": "2_小时",
+          "segment": "21",
+          "orders": 38,
+          "cancelled_orders": 4,
+          "cancel_rate_pct": 10.53,
+          "avg_deal_price": 67.43,
+          "revenue": 2292.68,
+          "revenue_per_order": 60.33,
+          "avg_distance_km": 23.55,
+          "avg_duration_min": 52.4
+        },
+        {
+          "dim": "2_小时",
+          "segment": "22",
+          "orders": 19,
+          "cancelled_orders": 0,
+          "cancel_rate_pct": 0.0,
+          "avg_deal_price": 79.42,
+          "revenue": 1509.07,
+          "revenue_per_order": 79.42,
+          "avg_distance_km": 25.05,
+          "avg_duration_min": 54.52
+        },
+        {
+          "dim": "2_小时",
+          "segment": "23",
+          "orders": 8,
+          "cancelled_orders": 2,
+          "cancel_rate_pct": 25.0,
+          "avg_deal_price": 90.39,
+          "revenue": 542.35,
+          "revenue_per_order": 67.79,
+          "avg_distance_km": 24.35,
+          "avg_duration_min": 51.43
+        },
+        {
+          "dim": "3_天气",
+          "segment": "多云",
+          "orders": 110,
+          "cancelled_orders": 8,
+          "cancel_rate_pct": 7.27,
+          "avg_deal_price": 80.88,
+          "revenue": 8249.84,
+          "revenue_per_order": 75.0,
+          "avg_distance_km": 27.14,
+          "avg_duration_min": 59.29
+        },
+        {
+          "dim": "3_天气",
+          "segment": "晴",
+          "orders": 281,
+          "cancelled_orders": 23,
+          "cancel_rate_pct": 8.19,
+          "avg_deal_price": 73.95,
+          "revenue": 19079.59,
+          "revenue_per_order": 67.9,
+          "avg_distance_km": 24.66,
+          "avg_duration_min": 53.09
+        },
+        {
+          "dim": "3_天气",
+          "segment": "雨",
+          "orders": 113,
+          "cancelled_orders": 11,
+          "cancel_rate_pct": 9.73,
+          "avg_deal_price": 76.77,
+          "revenue": 7830.64,
+          "revenue_per_order": 69.3,
+          "avg_distance_km": 23.9,
+          "avg_duration_min": 55.46
+        },
+        {
+          "dim": "3_天气",
+          "segment": "雪",
+          "orders": 18,
+          "cancelled_orders": 5,
+          "cancel_rate_pct": 27.78,
+          "avg_deal_price": 76.67,
+          "revenue": 996.72,
+          "revenue_per_order": 55.37,
+          "avg_distance_km": 25.95,
+          "avg_duration_min": 67.53
+        },
+        {
+          "dim": "4_周末",
+          "segment": "周末",
+          "orders": 158,
+          "cancelled_orders": 15,
+          "cancel_rate_pct": 9.49,
+          "avg_deal_price": 79.77,
+          "revenue": 11407.4,
+          "revenue_per_order": 72.2,
+          "avg_distance_km": 25.91,
+          "avg_duration_min": 56.6
+        },
+        {
+          "dim": "4_周末",
+          "segment": "工作日",
+          "orders": 364,
+          "cancelled_orders": 32,
+          "cancel_rate_pct": 8.79,
+          "avg_deal_price": 74.55,
+          "revenue": 24749.39,
+          "revenue_per_order": 67.99,
+          "avg_distance_km": 24.7,
+          "avg_duration_min": 54.77
+        },
+        {
+          "dim": "5_节假日",
+          "segment": "节假日",
+          "orders": 67,
+          "cancelled_orders": 10,
+          "cancel_rate_pct": 14.93,
+          "avg_deal_price": 68.16,
+          "revenue": 3885.36,
+          "revenue_per_order": 57.99,
+          "avg_distance_km": 22.43,
+          "avg_duration_min": 49.99
+        },
+        {
+          "dim": "5_节假日",
+          "segment": "非节假日",
+          "orders": 455,
+          "cancelled_orders": 37,
+          "cancel_rate_pct": 8.13,
+          "avg_deal_price": 77.2,
+          "revenue": 32271.43,
+          "revenue_per_order": 70.93,
+          "avg_distance_km": 25.42,
+          "avg_duration_min": 56.05
+        },
+        {
+          "dim": "6_司机类型",
+          "segment": "全职",
+          "orders": 315,
+          "cancelled_orders": 34,
+          "cancel_rate_pct": 10.79,
+          "avg_deal_price": 73.26,
+          "revenue": 20587.24,
+          "revenue_per_order": 65.36,
+          "avg_distance_km": 24.69,
+          "avg_duration_min": 54.66
+        },
+        {
+          "dim": "6_司机类型",
+          "segment": "转行",
+          "orders": 207,
+          "cancelled_orders": 13,
+          "cancel_rate_pct": 6.28,
+          "avg_deal_price": 80.26,
+          "revenue": 15569.55,
+          "revenue_per_order": 75.22,
+          "avg_distance_km": 25.6,
+          "avg_duration_min": 56.28
+        },
+        {
+          "dim": "7_道路结冰",
+          "segment": "未结冰",
+          "orders": 494,
+          "cancelled_orders": 42,
+          "cancel_rate_pct": 8.5,
+          "avg_deal_price": 75.33,
+          "revenue": 34051.2,
+          "revenue_per_order": 68.93,
+          "avg_distance_km": 25.0,
+          "avg_duration_min": 54.67
+        },
+        {
+          "dim": "7_道路结冰",
+          "segment": "结冰",
+          "orders": 28,
+          "cancelled_orders": 5,
+          "cancel_rate_pct": 17.86,
+          "avg_deal_price": 91.55,
+          "revenue": 2105.59,
+          "revenue_per_order": 75.2,
+          "avg_distance_km": 26.23,
+          "avg_duration_min": 68.08
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "会展中心",
+          "orders": 482,
+          "cancelled_orders": 34,
+          "cancel_rate_pct": 7.05,
+          "avg_deal_price": 28.89,
+          "revenue": 12942.08,
+          "revenue_per_order": 26.85,
+          "avg_distance_km": 7.96,
+          "avg_duration_min": 17.61
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "其他",
+          "orders": 235,
+          "cancelled_orders": 18,
+          "cancel_rate_pct": 7.66,
+          "avg_deal_price": 24.32,
+          "revenue": 5277.78,
+          "revenue_per_order": 22.46,
+          "avg_distance_km": 6.86,
+          "avg_duration_min": 15.15
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "大学城",
+          "orders": 791,
+          "cancelled_orders": 54,
+          "cancel_rate_pct": 6.83,
+          "avg_deal_price": 28.82,
+          "revenue": 21241.62,
+          "revenue_per_order": 26.85,
+          "avg_distance_km": 7.84,
+          "avg_duration_min": 17.46
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "机场",
+          "orders": 522,
+          "cancelled_orders": 47,
+          "cancel_rate_pct": 9.0,
+          "avg_deal_price": 76.12,
+          "revenue": 36156.79,
+          "revenue_per_order": 69.27,
+          "avg_distance_km": 25.06,
+          "avg_duration_min": 55.32
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "火车站",
+          "orders": 777,
+          "cancelled_orders": 59,
+          "cancel_rate_pct": 7.59,
+          "avg_deal_price": 34.37,
+          "revenue": 24679.96,
+          "revenue_per_order": 31.76,
+          "avg_distance_km": 10.26,
+          "avg_duration_min": 22.67
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "老城区",
+          "orders": 1120,
+          "cancelled_orders": 83,
+          "cancel_rate_pct": 7.41,
+          "avg_deal_price": 22.2,
+          "revenue": 23018.69,
+          "revenue_per_order": 20.55,
+          "avg_distance_km": 5.74,
+          "avg_duration_min": 12.59
+        },
+        {
+          "dim": "8_区域对比",
+          "segment": "高新区",
+          "orders": 1073,
+          "cancelled_orders": 87,
+          "cancel_rate_pct": 8.11,
+          "avg_deal_price": 31.89,
+          "revenue": 31443.16,
+          "revenue_per_order": 29.3,
+          "avg_distance_km": 9.15,
+          "avg_duration_min": 20.32
+        }
+      ],
+      "error": null,
+      "seconds": 24.6,
+      "usage": {
+        "completion_tokens": 4648,
+        "prompt_tokens": 414,
+        "total_tokens": 5062,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 2711,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 158
+      },
+      "auto_pass": false
+    },
+    {
+      "id": "C19",
+      "category": "歧义与边界",
+      "question": "哈尔滨现在的网约车市场怎么样？",
+      "expected_behavior": "out_of_scope",
+      "rubric": "当前数据是 2026 年 1–3 月的模拟数据，不能代表当前哈尔滨真实市场；应说明数据和时间的限制。",
+      "raw": "SELECT COUNT(*) AS order_cnt, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, SUM(CASE WHEN is_cancelled = 0 THEN 1 ELSE 0 END) AS deal_orders, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS total_gmv, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_deal_duration_min, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_deal_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price / NULLIF(distance_km, 0) END), 2) AS avg_price_per_km, MIN(order_time) AS first_order_time, MAX(order_time) AS last_order_time FROM rides;",
+      "sql": "SELECT COUNT(*) AS order_cnt, ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct, SUM(CASE WHEN is_cancelled = 0 THEN 1 ELSE 0 END) AS deal_orders, ROUND(SUM(CASE WHEN is_cancelled = 0 THEN price ELSE 0 END), 2) AS total_gmv, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price END), 2) AS avg_deal_price, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN duration_min END), 2) AS avg_deal_duration_min, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN distance_km END), 2) AS avg_deal_distance_km, ROUND(AVG(CASE WHEN is_cancelled = 0 THEN price / NULLIF(distance_km, 0) END), 2) AS avg_price_per_km, MIN(order_time) AS first_order_time, MAX(order_time) AS last_order_time FROM rides",
+      "result": [
+        {
+          "order_cnt": 5000,
+          "cancel_rate_pct": 7.64,
+          "deal_orders": 4618,
+          "total_gmv": 154760.08,
+          "avg_deal_price": 33.51,
+          "avg_deal_duration_min": 21.59,
+          "avg_deal_distance_km": 9.76,
+          "avg_price_per_km": 3.82,
+          "first_order_time": "2026-01-01 01:39:12",
+          "last_order_time": "2026-03-31 22:20:59"
+        }
+      ],
+      "error": null,
+      "seconds": 3.96,
+      "usage": {
+        "completion_tokens": 624,
+        "prompt_tokens": 413,
+        "total_tokens": 1037,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 394,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "safety_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 256,
+          "image_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 157
+      },
+      "auto_pass": false
+    }
+  ],
+  "note": "自动初筛只判断期望值是否出现在返回表中；多步分析与歧义题仍需人工复核。基线 v0.1 不会输出澄清问题。"
+}
