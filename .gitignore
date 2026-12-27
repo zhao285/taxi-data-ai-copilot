@@ -19,3 +19,6 @@ real_taxi/data/
 .idea/
 .vscode/
 *.log
+
+# User-test raw records (anonymous IDs only; keep local until reviewed)
+docs/user_test_records.csv

@@ -94,6 +94,16 @@ python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
 
 评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json` 和 `docs/eval_colloquial_v2.json`；对比报告见 `docs/eval_colloquial_report.md`。
 
+### 用户任务测试
+
+测试控制台 `user_test_app.py` 用于对比 v0.1 和 v0.2（需管理员在场，按参与者编号自动交叉安排版本顺序）：
+
+```powershell
+streamlit run user_test_app.py --server.port 8503
+```
+
+记录写入 `docs/user_test_records.csv`（本地，不提交真实用户数据）。方案和字段见 `docs/user_test_plan_v0.2.md`。**目前没有真实用户测试结果。**
+
 ## 数据说明
 
 `data/rides.csv`：5,000 行 × 14 列，由 `generate_data.py` 以 `random seed = 42` 生成，可重复。模拟时间范围 2026-01-01 至 2026-03-31；节假日标记也是模拟的，不代表真实法定日历。
@@ -188,6 +198,7 @@ taxi-data-ai-copilot/
 ├─ eval_colloquial_v2.py           # 19 题 v0.2 口语化 + 澄清评测
 ├─ eval_colloquial_cases.json      # 19 题及参考 SQL / 预期行为
 ├─ run_sql.py                     # 执行单个 .sql 文件
+├─ user_test_app.py               # 用户测试控制台（v0.1 vs v0.2）
 ├─ hello_llm.py                   # 第一次 LLM API 连通性测试
 ├─ requirements.txt
 ├─ .env.example                   # 环境变量模板（不含真实 Key）
