@@ -187,3 +187,37 @@
 - 平均易用度：v0.1 3.5，v0.2 3.0（n=1，且受 T1 的 1 分影响）；不能宣称用户满意度提升。
 - 剔除那次 4088 秒停顿后，v0.1 平均用时 56.1 秒、v0.2 17.6 秒；中位数 22.4 vs 20.4 秒。n=1、有顺序/学习效应，只可作为观察，不能外推。
 - 下一步：用修正后的 v0.2.1 再找 2 位新参与者（目标总 3~5 人）复测；在未测完前如实说“1 人预试”。
+
+## 11. v0.4 更新（FastAPI + 指标检索 + 反馈/测试）
+
+> 最新版本 2026-12-28。技术细节和追问见 `docs/v0.4_stack_teaching.md`；完整结果见 `docs/v0.4_release_notes.md`。
+
+### 30 秒更新版
+
+> 后面我把项目从单页 Streamlit Demo 升级到了 v0.4：用 FastAPI + Pydantic 暴露了 `/api/v1/ask`、`/metrics/search`、`/feedback` 等接口；把 15 张指标口径卡做成知识库，用 TF-IDF 字符 n-gram 检索 Top-3 后注入提示词；加了 SQLite 反馈闭环和 JSONL 请求日志；写了 24 个 pytest 测试并配了 GitHub Actions。原有 SQL 评测里 15 道可回答题在检索开/关下都是 15/15；指标检索的同源手工回归是主指标 Top-1 16/19、Top-3 19/19。我没有把它说成 embedding 或 Agent，检索只是 TF-IDF 的指标提示。
+
+### 数字记忆卡（v0.4）
+
+| 数字 | 含义 |
+|---|---|
+| 5 个 | API：`/health`、`/api/v1/ask`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats` |
+| 15 张 | `knowledge/metric_cards.json` 指标口径卡 |
+| Top-3 | 检索后注入 Prompt 的指标卡数量 |
+| 16/19、19/19 | 检索主指标 Top-1 / 任一可接受卡 Top-3（19 条同源手工回归集） |
+| 15/15、2/2 | 检索开/关对比：原 15 道可回答 SQL 题仍 15/15；C17/C19 仍澄清 |
+| 24 | pytest 用例数（SQL 安全、检索、grounded、pipeline、API、反馈） |
+| 0 | 检索开/关对比中，原 15 道 SQL 题的自动初筛通过数差异 |
+
+### 新的追问
+
+**这算 RAG 吗？**
+> 算一个很轻的检索增强：只检索指标口径和边界，注入 SQL Prompt。不是 embedding/vector DB，也不是 Agent。我没有把检索卡说成数据证据；模型仍需生成 SQL，程序再只读执行并做数字核验。
+
+**为什么要做 FastAPI，不是 Streamlit 就够了吗？**
+> Streamlit 是给演示看，FastAPI 是给其他程序和前端调用；两边共用 `pipeline.py`，API 层用 Pydantic 做输入输出契约，并自动生成 Swagger。
+
+**怎么测试一个不确定的 LLM 项目？**
+> 把 LLM 调用隔离后 monkeypatch，单元测试 SQL 安全、检索、grounded 校验和接口；真实 LLM 的效果则固定数据集、temperature=0、保存原始输出与 usage。24 个测试不联网，可以进 CI。
+
+**检索的 16/19 能说明什么？**
+> 只能说明在这 19 条同源手工回归集上，检索没有跑偏；检索别名是参照这些问题写的，存在过拟合风险，不是独立 benchmark，也不外推到真实用户。

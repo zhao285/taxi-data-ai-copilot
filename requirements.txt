@@ -2,3 +2,8 @@ pandas
 openai
 python-dotenv
 streamlit
+fastapi
+uvicorn
+scikit-learn
+pytest
+httpx

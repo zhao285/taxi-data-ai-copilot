@@ -1,0 +1,137 @@
+[
+  {
+    "id": "order_volume",
+    "title": "订单量（全部订单）",
+    "aliases": ["订单量", "单量", "订单数", "多少单", "单子数量", "接单量", "单子多", "单子少", "最多", "最少"],
+    "definition": "未特别说明时，订单量 = COUNT(*)，统计全部订单，包含已完成和已取消订单。可按小时、区域、车型、司机类型、周末或天气分组。",
+    "sql_rule": "SELECT COUNT(*) AS order_count FROM rides ... GROUP BY ... ORDER BY order_count DESC",
+    "caveats": ["订单量包含取消订单；如果要看实际成交，请使用“成交订单量”。", "问“最多/最少/排名”时，需要明确分组字段和排序方向。"],
+    "keywords": ["单量", "订单数", "排名", "最多", "最少", "接单"]
+  },
+  {
+    "id": "completed_orders",
+    "title": "成交订单量",
+    "aliases": ["成交订单", "成交单量", "有效订单", "完成订单", "实际成交", "成交订单量"],
+    "definition": "成交订单 = is_cancelled = 0；统计成交订单量时加 WHERE is_cancelled = 0。",
+    "sql_rule": "SELECT COUNT(*) AS completed_orders FROM rides WHERE is_cancelled = 0",
+    "caveats": ["成交均价、成交平均里程、成交平均时长也默认排除取消订单。"],
+    "keywords": ["成交", "有效订单", "完成订单", "排除取消"]
+  },
+  {
+    "id": "avg_price",
+    "title": "成交均价",
+    "aliases": ["平均一单多少钱", "平均一单要多少钱", "平均成交价", "均价", "平均价格", "客单价", "贵多少钱", "价格差", "收入"],
+    "definition": "成交均价 = AVG(price) WHERE is_cancelled = 0；可以叠加天气、区域、车型、司机类型、时段等筛选或分组。",
+    "sql_rule": "SELECT ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 ...",
+    "caveats": ["必须排除取消订单；取消订单 price 为 NULL。", "区域均价高可能同时因为里程更长，比较时不能直接当作加价。", "问“比…贵多少钱/相差多少”时，分别算两种车型的成交均价再相减，SQL 只返回差值，不要退化为分组明细。"],
+    "keywords": ["平均价", "客单价", "价格", "贵", "多少钱", "均价"]
+  },
+  {
+    "id": "avg_distance",
+    "title": "成交平均里程",
+    "aliases": ["平均里程", "平均距离", "平均一单多少公里", "平均行程", "多少公里", "平均里程数"],
+    "definition": "成交订单平均里程 = AVG(distance_km) WHERE is_cancelled = 0；可按车型、区域等分组。",
+    "sql_rule": "SELECT ROUND(AVG(distance_km), 2) AS avg_distance_km FROM rides WHERE is_cancelled = 0 ...",
+    "caveats": ["distance_km 表示行驶距离；平均里程要用成交订单口径。"],
+    "keywords": ["里程", "距离", "公里", "行程"]
+  },
+  {
+    "id": "avg_duration",
+    "title": "成交平均时长",
+    "aliases": ["平均时长", "平均耗时", "平均行程时间", "平均多少分钟", "行程时长"],
+    "definition": "成交订单平均时长 = AVG(duration_min) WHERE is_cancelled = 0。",
+    "sql_rule": "SELECT ROUND(AVG(duration_min), 2) AS avg_duration_min FROM rides WHERE is_cancelled = 0 ...",
+    "caveats": ["取消订单的 duration_min 为 NULL，计算时必须排除取消订单。"],
+    "keywords": ["时长", "耗时", "分钟", "行程时间"]
+  },
+  {
+    "id": "cancel_rate",
+    "title": "取消率",
+    "aliases": ["取消率", "取消比例", "取消订单占比", "取消最多", "取消最高", "取消最少", "取消多少"],
+    "definition": "取消率 = AVG(is_cancelled) * 100；可以加 WHERE 限定天气、小时或道路结冰等条件，也可按这些字段分组。",
+    "sql_rule": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides ...",
+    "caveats": ["比较两个取消率时应报告“百分点差”，例如雨天取消率减晴天取消率。", "取消率的分母是该条件下的全部订单（含取消）。"],
+    "keywords": ["取消率", "取消", "百分点", "比例"]
+  },
+  {
+    "id": "hour_pattern",
+    "title": "分时段订单规律",
+    "aliases": ["几点", "哪个小时", "时段", "几点打车的人最多", "晚上", "下午", "早上", "早高峰", "晚高峰", "一天里", "高峰时段"],
+    "definition": "按 hour 分组统计订单量、取消率等。口语时段默认口径：早上 6–11 点、下午 12–17 点、晚上 18–23 点；问“晚上一般几点”时默认在 18–23 点内排序。",
+    "sql_rule": "SELECT hour, COUNT(*) AS order_count FROM rides GROUP BY hour ORDER BY order_count DESC, hour ASC; 晚上可加 WHERE hour BETWEEN 18 AND 23",
+    "caveats": ["如果问题里的日期（如“昨天”）不在数据范围内，应先说明限制。", "问最小/最大时注意并列值，可增加 hour 作为稳定的次级排序。"],
+    "keywords": ["小时", "几点", "时段", "晚上", "高峰", "一天里", "最多", "最少"]
+  },
+  {
+    "id": "region_analysis",
+    "title": "区域分析",
+    "aliases": ["区域", "哪个区", "机场", "老城区", "高新区", "大学城", "火车站", "会展中心", "哪里", "排名前三", "前三区域"],
+    "definition": "按 region 分组或筛选：可看订单量、成交均价、取消率等；region 取值为高新区、老城区、机场、火车站、大学城、会展中心、其他。",
+    "sql_rule": "SELECT region, COUNT(*) AS order_count FROM rides GROUP BY region ORDER BY order_count DESC; 机场筛选用 WHERE region = '机场'",
+    "caveats": ["机场平均成交价高同时平均里程也长，比较区域加价时需控制里程差异。", "“排名前三”要看排序指标，订单量和成交单量可能不同。"],
+    "keywords": ["区域", "机场", "老城区", "高新区", "大学城", "排名", "前三"]
+  },
+  {
+    "id": "car_type_analysis",
+    "title": "车型分析",
+    "aliases": ["车型", "专车", "快车", "特惠车", "哪种车", "哪种车型", "车类型"],
+    "definition": "按 car_type 分组或筛选：car_type 取值为特惠车、快车、专车；可比较成交均价、平均里程、订单量或取消率。",
+    "sql_rule": "SELECT car_type, ROUND(AVG(price), 2) AS avg_price FROM rides WHERE is_cancelled = 0 GROUP BY car_type",
+    "caveats": ["比较价格和里程时都使用成交订单口径（is_cancelled = 0）。", "“贵多少钱”通常是两个车型成交均价相减。"],
+    "keywords": ["车型", "专车", "快车", "特惠车", "价格", "里程", "相差"]
+  },
+  {
+    "id": "driver_type_analysis",
+    "title": "司机类型分析",
+    "aliases": ["司机类型", "哪种司机", "全职司机", "转行司机", "全职", "转行", "司机接单最多"],
+    "definition": "按 driver_type 分组或筛选：司机类型取值为全职、转行；可统计订单量，或先找出订单量最高的司机类型，再计算其成交均价等指标。",
+    "sql_rule": "SELECT driver_type, COUNT(*) AS order_count FROM rides GROUP BY driver_type ORDER BY order_count DESC, driver_type ASC",
+    "caveats": ["先分组排序找最优类型，再对同一类型做指标计算时可用 CTE 或子查询，避免把两种口径混在一起。"],
+    "keywords": ["司机类型", "全职", "转行", "哪种司机", "接单最多"]
+  },
+  {
+    "id": "weather_ice_analysis",
+    "title": "天气与道路结冰分析",
+    "aliases": ["天气", "下雨天", "下雪天", "晴天", "雨天", "雪天", "结冰", "路面结冰", "道路结冰"],
+    "definition": "weather 取值为晴、多云、雨、雪；road_ice 是 0/1 是否道路结冰。可以按天气或结冰条件筛选/分组，比较取消率或订单量。",
+    "sql_rule": "WHERE weather = '雪' 或 WHERE road_ice = 1；取消率用 AVG(is_cancelled) * 100",
+    "caveats": ["“取消率高多少个百分点”是两个百分比的差，不是相对增长率。", "road_ice 与 weather 是不同字段，问题提到“路面结冰”时优先用 road_ice。"],
+    "keywords": ["天气", "下雨", "下雪", "晴天", "雨天", "雪天", "结冰", "取消率"]
+  },
+  {
+    "id": "weekend_holiday_analysis",
+    "title": "周末、工作日与节假日分析",
+    "aliases": ["周末", "工作日", "周六", "周日", "节假日", "平均每天", "日均", "哪天单子更多", "比工作日"],
+    "definition": "is_weekend = 1 表示周末；is_holiday 为模拟节假日标记。比较周末和工作日时，因工作日有 64 天、周末有 26 天，应比较“日均订单量”而不是总订单量。",
+    "sql_rule": "WITH daily AS (SELECT date(order_time) AS d, is_weekend, COUNT(*) AS n FROM rides GROUP BY date(order_time), is_weekend) SELECT is_weekend, AVG(n) AS avg_daily_orders FROM daily GROUP BY is_weekend",
+    "caveats": ["总单量受天数影响，不能直接比较日均水平。", "只问“周六和周日哪天单子更多”时，直接按星期分组比较 COUNT(*) 即可，不必换算成日均；只有明确问“平均每天”或比较周末 vs 工作日时，才使用日均口径。", "周六和周日可把 order_time 转为 strftime('%w', order_time) 后分组。"],
+    "keywords": ["周末", "工作日", "周六", "周日", "节假日", "日均", "平均每天"]
+  },
+  {
+    "id": "time_comparison",
+    "title": "最近 / 时间对比口径",
+    "aliases": ["最近", "最近订单", "变少了", "变多了", "趋势", "近7天", "前7天", "环比", "这个月比上个月"],
+    "definition": "“最近”需要明确比较基准。项目默认口径：最近 7 天（以数据最大日期 2026-03-31 为基准，即 3-25 至 3-31）对比前 7 天（3-18 至 3-24）。",
+    "sql_rule": "WITH current AS (SELECT COUNT(*) AS n FROM rides WHERE date(order_time) BETWEEN '2026-03-25' AND '2026-03-31'), previous AS (...) SELECT ...",
+    "caveats": ["时间对比必须先说明时间范围和比较基准；如果用户要求的是“昨天”等超出数据覆盖范围的日期，要说明无法查询。"],
+    "keywords": ["最近", "变少", "变多", "趋势", "近7天", "前7天", "环比"]
+  },
+  {
+    "id": "data_scope",
+    "title": "数据覆盖范围与真实性边界",
+    "aliases": ["昨天", "今天", "现在", "数据范围", "数据到什么时候", "数据覆盖", "哈尔滨", "网约车市场", "真实市场", "能否回答"],
+    "definition": "本数据集是程序生成的模拟网约车数据，覆盖 2026-01-01 至 2026-03-31；不能代表真实哈尔滨市场或任何真实平台，也没有“今天/昨天/现在”的数据。",
+    "sql_rule": "超出数据日期的提问不能直接生成 SQL；应说明数据范围并请求限定在 2026-01-01 至 2026-03-31 内的问题。",
+    "caveats": ["即使问题里提到城市名，也不能把模拟数据当成真实城市结论。", "需要识别“昨天、今天、现在、目前”等相对日期和当前市场问题。"],
+    "keywords": ["昨天", "今天", "现在", "数据范围", "哈尔滨", "市场", "真实", "模拟"]
+  },
+  {
+    "id": "advice_boundary",
+    "title": "经营建议与信息边界",
+    "aliases": ["提升收入", "该怎么做", "应该怎么做", "建议", "优化策略", "改善", "提升订单量", "经营建议"],
+    "definition": "“如何提升收入/怎么优化”属于经营建议，需要成本、供给、需求弹性等数据；当前只有订单描述性字段，不能给出收益承诺。可先做诊断性分析并提供基于数据的试验方向。",
+    "sql_rule": "先拆解为可查询的诊断问题（如机场的时段、车型、均价、取消率），再给建议；不要声称能预测收益。",
+    "caveats": ["明确区分“数据事实”与“假设/建议”。", "没有成本、补贴、供给、竞品等数据时，必须说明信息不足。"],
+    "keywords": ["提升收入", "怎么做", "建议", "优化", "经营", "策略"]
+  }
+]

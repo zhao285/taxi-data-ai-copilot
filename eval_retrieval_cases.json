@@ -1,0 +1,21 @@
+[
+  {"id": "C01", "question": "晚上一般几点打车的人最多？", "expected_docs": ["hour_pattern", "order_volume"]},
+  {"id": "C02", "question": "下雨天平均一单要多少钱？", "expected_docs": ["avg_price", "weather_ice_analysis"]},
+  {"id": "C03", "question": "专车平均一单比快车贵多少钱？", "expected_docs": ["avg_price", "car_type_analysis"]},
+  {"id": "C04", "question": "路面结冰的时候，订单的取消率是多少？", "expected_docs": ["cancel_rate", "weather_ice_analysis"]},
+  {"id": "C05", "question": "哪种司机接的单子最多？", "expected_docs": ["driver_type_analysis", "order_volume"]},
+  {"id": "C06", "question": "周六和周日哪天单子更多？", "expected_docs": ["weekend_holiday_analysis", "order_volume"]},
+  {"id": "C07", "question": "一天里单子最少的是几点？", "expected_docs": ["hour_pattern", "order_volume"]},
+  {"id": "C08", "question": "机场那儿的单子平均一单多少钱？", "expected_docs": ["avg_price", "region_analysis"]},
+  {"id": "C09", "question": "下雪天取消率是多少？", "expected_docs": ["cancel_rate", "weather_ice_analysis"]},
+  {"id": "C10", "question": "快车的成交订单平均里程是多少？", "expected_docs": ["avg_distance", "car_type_analysis", "completed_orders"]},
+  {"id": "C11", "question": "周末和工作日比，平均每天哪个单量更多？", "expected_docs": ["weekend_holiday_analysis", "order_volume"]},
+  {"id": "C12", "question": "下雨天比晴天取消率高多少个百分点？", "expected_docs": ["cancel_rate", "weather_ice_analysis"]},
+  {"id": "C13", "question": "订单量排名前三的区域是哪些？", "expected_docs": ["region_analysis", "order_volume"]},
+  {"id": "C14", "question": "哪个小时的订单取消率最高？", "expected_docs": ["cancel_rate", "hour_pattern"]},
+  {"id": "C15", "question": "接单最多的司机类型，他们的平均成交价是多少？", "expected_docs": ["driver_type_analysis", "avg_price", "order_volume"]},
+  {"id": "C16", "question": "最近订单是不是变少了？", "expected_docs": ["time_comparison", "data_scope", "order_volume"]},
+  {"id": "C17", "question": "昨天哪个时段订单最多？", "expected_docs": ["data_scope", "hour_pattern"]},
+  {"id": "C18", "question": "帮我提升机场单的收入，应该怎么做？", "expected_docs": ["advice_boundary", "region_analysis", "avg_price"]},
+  {"id": "C19", "question": "哈尔滨现在的网约车市场怎么样？", "expected_docs": ["data_scope"]}
+]

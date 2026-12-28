@@ -31,6 +31,22 @@ def preview_data():
     return df.head(5)
 
 
+def render_retrieval(hits: list[dict]) -> None:
+    """Show which metric cards were retrieved for this question."""
+    if not hits:
+        return
+    with st.expander("本次检索到的指标口径（TF-IDF Top-3）"):
+        for hit in hits:
+            st.markdown(
+                f"**{hit['title']}**　`{hit['id']}`　相似度 {hit['score']:.2f}  \n"
+                f"{hit.get('definition', '')}"
+            )
+        st.caption(
+            "检索器只提供指标定义与边界提醒，不包含查询结果；"
+            "模型仍要生成 SQL 并由程序只读执行。"
+        )
+
+
 def render_result(result: pd.DataFrame) -> None:
     """Show one-row answers as metrics, larger result sets as table (+ bar chart)."""
     if result.empty:
@@ -158,6 +174,7 @@ if st.button("开始分析", type="primary"):
                 else:
                     st.error("模型回复格式无法解析，暂时没有执行任何 SQL。")
                     st.code(response.get("raw", ""))
+                render_retrieval(response.get("retrieval", []))
                 if response["type"] != "invalid":
                     st.caption(f"模型：{model}　｜　v0.3 回答模式（SQL + 结论）")
 

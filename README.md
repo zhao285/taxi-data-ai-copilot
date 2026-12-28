@@ -1,8 +1,10 @@
-# 网约车运营数据 AI 分析助手（模拟数据）
+# 网约车运营数据 AI 分析助手（v0.4，模拟数据）
 
 > **个人学习项目：全部数据由 Python 程序生成，不代表任何真实城市、平台或企业。**
 >
 > 输入口语化中文问题 → 能回答就生成 SQLite 查询并只读执行 → LLM 把查询结果说成一句明确的答案 → 信息不足时先澄清 → 用评测集和标准答案对照。
+
+> **v0.4 新增（2026-12-28）**：FastAPI 服务层、15 张指标卡 TF-IDF 检索增强、SQLite 反馈闭环、JSONL 请求日志、pytest + GitHub Actions。详见 [v0.4 发布说明](docs/v0.4_release_notes.md)。
 
 ## 项目简介
 
@@ -15,7 +17,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：可运行的本地 MVP（v0.3 结果导向回答模式）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。尚未接入 RAG/Agent，也没有部署到公网。**
+**当前阶段：可运行的本地 MVP（v0.4：Streamlit UI + FastAPI API + 指标检索 + 反馈/测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。检索是轻量 TF-IDF，不是 embedding/vector DB 或 Agent；没有公网部署。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -30,8 +32,30 @@ streamlit run real_taxi\app.py --server.port 8502
 - 数据只放在本地，不提交 GitHub；许可以及来源限制见 [real_taxi/README.md](real_taxi/README.md)；
 - 真实数据没有价格、天气、区域、平台、司机收入等字段，遇到这些问题会先澄清。
 
+## v0.4 新增：接口、检索、反馈与测试
+
+```text
+问题 → 指标卡检索 Top-3 → Prompt（全量表结构 + 检索口径）
+     → LLM 生成 SQL / CLARIFY → 只读 SQLite → LLM 回答 + 数字核验
+     → FastAPI / Streamlit 返回 answer + SQL + 表格 + retrieval + timings
+     → feedback（request_id）+ JSONL 请求日志
+```
+
+- **FastAPI 服务层**：Pydantic 请求/响应模型、OpenAPI/Swagger 文档、统一异常处理；`POST /api/v1/ask` 返回 answer、SQL、表格、检索卡、耗时和 grounded 标记；
+- **指标卡检索**：`knowledge/metric_cards.json` 有 15 张卡片（指标定义、SQL 规则、边界、口语别名）；TF-IDF 字符 2–4 gram + cosine 相似度 + 少量边界规则重排，Top-3 注入 SQL Prompt；`GET /api/v1/metrics/search` 可单独调试；
+- **反馈闭环**：`POST /api/v1/feedback`、`GET /api/v1/feedback/stats`，SQLite 按 `request_id` upsert；`feedback_store.py` 是本地演示实现；
+- **可观测性**：`observability.py` 写本地 JSONL 日志（request_id、检索 id、行数、grounded、耗时、错误），不记密钥；
+- **测试与 CI**：24 个 pytest 用例；GitHub Actions `.github/workflows/ci.yml`；API 测试用 FastAPI TestClient，不需要真实 LLM 或网络。
+
+指标检索是**轻量、可解释的检索增强**：它只提供指标定义与边界提醒，不检索数据值；LLM 仍需生成 SQL，随后由程序执行、校验并核验回答数字。检索评测结果和局限见 [v0.4 发布说明](docs/v0.4_release_notes.md#指标检索同源手工回归集)。
+
 ## 已实现的功能
 
+- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
+- `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
+- `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
+- `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈共 24 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -50,8 +74,11 @@ streamlit run real_taxi\app.py --server.port 8502
 - SQLite（Python 内置 `sqlite3`）
 - openai SDK（DeepSeek 的 OpenAI 兼容接口）
 - python-dotenv
+- FastAPI 0.169、Pydantic 2.14、Uvicorn 0.58（OpenAPI/Swagger）
+- scikit-learn 1.10（TF-IDF + cosine 指标检索）
 - Streamlit 1.69
-- Git（版本管理）
+- pytest 9.2、httpx 0.29（单元/接口测试）
+- Git / GitHub Actions（版本管理与 CI）
 
 ## 快速开始
 
@@ -77,6 +104,28 @@ streamlit run app.py
 
 > `.env` 是本地密钥文件，已在 `.gitignore` 中排除，**不要提交到 Git，也不要把 Key 发给任何人**。模型服务可替换为任意 OpenAI 兼容接口，只需改 `.env` 中的 Base URL 和模型名。
 
+### FastAPI 服务与 Swagger
+
+```powershell
+uvicorn api:app --reload --port 8000
+# Swagger: http://127.0.0.1:8000/docs
+
+$r = Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/ask `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"question":"下雪天取消率是多少？","top_k":3}'
+$r.answer; $r.sql; $r.retrieval
+
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/metrics/search?q=昨天哪个时段订单最多？&top_k=3'
+
+# 提交反馈与统计（用 /api/v1/ask 返回的 request_id）
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/feedback `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"request_id":"req_你的id","helpful":true,"comment":"回答清楚"}'
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/feedback/stats'
+```
+
+`/api/v1/ask` 返回 `request_id`、`type`、`answer`、`sql`、表格 `rows`、`retrieval`、`timings_ms`、`grounded`。`top_k=0` 可关闭检索增强（便于对照）。
+
 ### 命令行方式
 
 不打开网页也可以让模型生成并执行 SQL：
@@ -84,7 +133,7 @@ streamlit run app.py
 ```powershell
 python generate_sql.py "哪个小时的订单量最高？"
 python generate_sql.py "不同天气的订单取消率分别是多少？"
-python generate_sql.py "最近订单是不是变少了？"   # 应输出需要澄清
+python generate_sql.py "最近订单是不是变少了？"   # 按默认口径比较最近 7 天与前 7 天
 ```
 
 ### 运行评测
@@ -92,12 +141,18 @@ python generate_sql.py "最近订单是不是变少了？"   # 应输出需要�
 ```powershell
 python eval_sql.py
 python eval_colloquial.py       # v0.1 基线
-python eval_colloquial_v2.py    # v0.2 口语化 + 澄清
+python eval_colloquial_v2.py    # v0.2 口语化 + 澄清（历史快照；见下方说明）
 python eval_answers.py          # v0.3 回答层
 python real_taxi\eval_real_answers.py  # v0.3 真实出租车回答层
+python eval_retrieval.py        # v0.4 指标检索回归
+python -m pytest -q             # v0.4 单元/API 测试（不调用 LLM，不联网）
 ```
 
-评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json`、`docs/eval_colloquial_v2.json` 和 `docs/eval_answers_v1.json`。回答层说明见 `docs/answer_layer_report.md`。
+评测结果保存到 `docs/eval_results_latest.json`、`docs/eval_colloquial_baseline.json`、`docs/eval_colloquial_v2.json`、`docs/eval_answers_v1.json` 和 `docs/eval_retrieval_v1.json`。回答层说明见 `docs/answer_layer_report.md`。
+
+> **不要把历史快照当成当前代码的实时分数**：`docs/eval_colloquial_v2.json` 与 `docs/eval_answers_v1.json` 是 12-27 v0.2/v0.3 时期的快照，早于后来 Q1 用户预试的提示词调整（C16“最近”默认比较 7 天、C18“提升收入”改为诊断 SQL，见 `eval_followup_v1.json`）。v0.4 还加入了 TF-IDF 指标检索，因此原 19 题期望不能直接与当前提示词混算。
+>
+> v0.4 的检索回归：主指标 Top-1 **16/19**、Top-3 **19/19**；检索开/关复跑显示原有 15 条可回答 SQL 题均为 **15/15** 自动初筛通过，C17/C19 均输出澄清；C16/C18 按 Q1 后的新口径改为直接回答/诊断 SQL。完整说明见 [v0.4 发布说明](docs/v0.4_release_notes.md)。对比文件：`docs/eval_colloquial_v2_no_retrieval.json`（top_k=0）、`docs/eval_colloquial_v2_rag_v04.json`（top_k=3）。
 
 ### 用户任务测试
 
@@ -207,6 +262,9 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [用户任务测试首轮审查（含异常与修正）](docs/user_test_p1_review.md)
 - [真实数据源调研与试核验记录](docs/real_data_pilot.md)（尚未接入主项目）
 - [Day 1 学习复盘](docs/day1_notes.md)
+- [v0.4 发布说明（接口、检索、反馈、测试与证据）](docs/v0.4_release_notes.md)
+- [v0.4 指标检索评测报告](docs/eval_retrieval_report.md)
+- [v0.4 新技术栈讲解提纲](docs/v0.4_stack_teaching.md)
 
 ## 项目结构
 
@@ -216,7 +274,16 @@ taxi-data-ai-copilot/
 ├─ generate_data.py               # 生成可复现模拟数据
 ├─ load_to_sqlite.py              # CSV → SQLite
 ├─ generate_sql.py                # v0.2 命令行：SQL / 澄清；同时提供只读执行与校验函数
-├─ assistant_v2.py                # v0.2 响应解析（SQL / CLARIFY）
+├─ assistant_v2.py                # 解析 SQL / CLARIFY，并把检索到的指标卡注入提示词
+├─ metric_retriever.py            # v0.4 TF-IDF 指标检索 + 边界规则 + 检索上下文
+├─ knowledge/metric_cards.json    # v0.4 15 张指标口径卡（定义/SQL 规则/边界）
+├─ pipeline.py                    # v0.4 检索→SQL→执行→回答→日志编排
+├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
+├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
+├─ observability.py               # v0.4 JSONL 请求日志
+├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
+├─ tests/                          # v0.4 pytest 单元/接口测试（24 个）
+├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
 ├─ prompts/answer_writer_v1.txt    # v0.3 回答写作提示词
@@ -245,7 +312,12 @@ taxi-data-ai-copilot/
 │  ├─ eval_results_latest.json     # 12 条基础评测明细
 │  ├─ eval_colloquial_baseline.json
 │  ├─ eval_colloquial_v2.json
-│  └─ eval_colloquial_v0_original.json
+│  ├─ eval_colloquial_v0_original.json
+│  ├─ eval_retrieval_report.md
+│  ├─ eval_retrieval_v1.json
+│  ├─ eval_colloquial_v2_no_retrieval.json
+│  ├─ eval_colloquial_v2_rag_v04.json
+│  └─ v0.4_release_notes.md
 ├─ real_taxi/                      # 真实哈尔滨出租车试点（独立）
 │  ├─ app.py                       # 真实数据 Streamlit 页面
 │  ├─ assistant.py                 # 真实数据问答
@@ -259,17 +331,19 @@ taxi-data-ai-copilot/
 ## 安全设计
 
 - `.env`、`.venv/`、`.db`、缓存均在 `.gitignore` 中；
+- 请求日志仅写本地 `logs/requests.jsonl`（`logs/` 已忽略）；feedback 仅写本地 SQLite；
 - 模型生成的 SQL 必须是单条 `SELECT`（或 `WITH ... SELECT`）；拒绝分号多语句与写操作关键词；
 - SQLite 使用 `mode=ro` 只读连接，最多返回 100 行；
 - `.env` 只存于本地，不展示、不提交。
 
 ## 已知限制与下一步
 
-- 仅支持单表、模拟数据；尚未引入 RAG/Agent；
-- 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小，需要继续扩充到 30 条以上；
+- 仅支持单表、模拟数据；v0.4 有 TF-IDF 指标检索，但不是 embedding/vector DB，也没有 Agent/多智能体；
+- 检索评测是 19 条同源手工回归集，不是独立基准；主指标 Top-1 16/19，Top-3 19/19；
+- 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
 - v0.2 提示词更长，token 成本比 v0.1 高约 83%；已完成 1 位参与者（P1）的预试，仍需更多参与者；
-- 还没有公网部署/用户权限系统；当前是本地作品；
-- 下一步：确认真实数据方案、接入并核验数据、做用户任务测试与演示。
+- 还没有公网部署、鉴权、限流与用户权限；feedback 为本地 SQLite 演示，不是生产级监控；
+- 下一步：扩充独立评测集/更多用户测试，评估 embedding 检索是否真的优于 TF-IDF；再考虑部署与权限。
 
 ## 声明
 

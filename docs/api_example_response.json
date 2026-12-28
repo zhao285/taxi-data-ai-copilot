@@ -1,0 +1,107 @@
+{
+  "request_id": "req_f3a83c971779",
+  "type": "sql",
+  "answer": "下雪天取消率是 19.35%。",
+  "sql": "SELECT ROUND(AVG(is_cancelled) * 100, 2) AS cancel_rate_pct FROM rides WHERE weather = '雪'",
+  "message": null,
+  "grounded": true,
+  "ungrounded_numbers": [],
+  "error": null,
+  "columns": [
+    "cancel_rate_pct"
+  ],
+  "rows": [
+    {
+      "cancel_rate_pct": 19.35
+    }
+  ],
+  "row_count": 1,
+  "retrieval": [
+    {
+      "id": "cancel_rate",
+      "title": "取消率",
+      "score": 0.1312,
+      "base_score": 0.1312,
+      "definition": "取消率 = AVG(is_cancelled) * 100；可以加 WHERE 限定天气、小时或道路结冰等条件，也可按这些字段分组。",
+      "caveats": [
+        "比较两个取消率时应报告“百分点差”，例如雨天取消率减晴天取消率。",
+        "取消率的分母是该条件下的全部订单（含取消）。"
+      ]
+    },
+    {
+      "id": "weather_ice_analysis",
+      "title": "天气与道路结冰分析",
+      "score": 0.0946,
+      "base_score": 0.0946,
+      "definition": "weather 取值为晴、多云、雨、雪；road_ice 是 0/1 是否道路结冰。可以按天气或结冰条件筛选/分组，比较取消率或订单量。",
+      "caveats": [
+        "“取消率高多少个百分点”是两个百分比的差，不是相对增长率。",
+        "road_ice 与 weather 是不同字段，问题提到“路面结冰”时优先用 road_ice。"
+      ]
+    },
+    {
+      "id": "car_type_analysis",
+      "title": "车型分析",
+      "score": 0.018,
+      "base_score": 0.018,
+      "definition": "按 car_type 分组或筛选：car_type 取值为特惠车、快车、专车；可比较成交均价、平均里程、订单量或取消率。",
+      "caveats": [
+        "比较价格和里程时都使用成交订单口径（is_cancelled = 0）。",
+        "“贵多少钱”通常是两个车型成交均价相减。"
+      ]
+    }
+  ],
+  "timings_ms": {
+    "sql_gen_ms": 810.0,
+    "execute_ms": 5.8,
+    "answer_gen_ms": 530.5,
+    "total_ms": 1441.9
+  },
+  "model": "deepseek-flash",
+  "usage": {
+    "sql": {
+      "completion_tokens": 36,
+      "prompt_tokens": 2538,
+      "total_tokens": 2574,
+      "completion_tokens_details": {
+        "accepted_prediction_tokens": null,
+        "audio_tokens": null,
+        "reasoning_tokens": 3,
+        "rejected_prediction_tokens": null,
+        "text_tokens": null,
+        "safety_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cache_write_tokens": null,
+        "cached_tokens": 2304,
+        "image_tokens": null,
+        "text_tokens": null
+      },
+      "prompt_cache_hit_tokens": 2304,
+      "prompt_cache_miss_tokens": 234
+    },
+    "answer": {
+      "completion_tokens": 12,
+      "prompt_tokens": 1087,
+      "total_tokens": 1099,
+      "completion_tokens_details": {
+        "accepted_prediction_tokens": null,
+        "audio_tokens": null,
+        "reasoning_tokens": 0,
+        "rejected_prediction_tokens": null,
+        "text_tokens": null,
+        "safety_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cache_write_tokens": null,
+        "cached_tokens": 896,
+        "image_tokens": null,
+        "text_tokens": null
+      },
+      "prompt_cache_hit_tokens": 896,
+      "prompt_cache_miss_tokens": 191
+    }
+  }
+}
