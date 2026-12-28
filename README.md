@@ -21,7 +21,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：本地可跑的 v0.6 应用（LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 配置已提交但本机未安装 Docker，未实际 build。**
+**当前阶段：本地可跑的 v0.6 应用（LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 已在本机实际 build + compose up，API（8000）与 UI（8505）均 healthy。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -76,7 +76,7 @@ persist（回答写回 SQLite 会话记忆）
 - **Agent 轨迹评测**（`eval_agent.py`）：7 个 case / 8 个 run，覆盖单指标、越界澄清、复杂分析、写 SQL 拒绝和两轮指代；2026-12-28 实测 **7/7 通过**、有数据运行 grounded 1.0、平均 3.88 步 / 2.88 次工具 / 6.86 秒；自建自动初筛，不是独立 benchmark；
 - **SOP 检索评测**（`eval_knowledge.py`）：12 条同源手工查询上 BGE dense Top-1 **12/12**、TF-IDF **6/12**（Top-3 都是 12/12）；不是独立 benchmark；
 - **MCP server**（`mcp_server.py`）：`search_metric_guidance`、`search_knowledge`、`run_sql` 三个 tools，stdio；可被 Claude Desktop/Cursor 等 MCP 客户端直接使用；
-- **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**本机无 Docker，只做了静态校验，未实际运行 compose**。
+- **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**本机已实测 `docker compose build` + `up -d`，两个容器均 healthy**；因本机网络直连 Docker Hub 超时，默认基础镜像改用 `docker.1ms.run/library/python:3.13-slim`、apt 用清华源，BGE 模型在构建阶段预热成功。
 
 完整的产品价值、指标与限制：[v0.6 发布说明](docs/v0.6_release_notes.md)；技术讲解：[v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)。
 
@@ -134,7 +134,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - FastEmbed 0.10 + BGE-small-zh-v1.5（512 维 ONNX embedding）+ FAISS 1.16（本地余弦索引）
 - MCP 2.4（`MCPServer`，stdio）
 - SSE / `StreamingResponse` + `asyncio.to_thread`（步骤级事件流）
-- Docker / Docker Compose（静态验证；本机未安装 Docker）
+- Docker 29.10 + Docker Compose v5.8（本机 build + up + 两个容器 healthy 实测）
 - python-dotenv
 - FastAPI 0.169、Pydantic 2.14、Uvicorn 0.58（OpenAPI/Swagger）
 - scikit-learn 1.10（TF-IDF + cosine 指标检索）
@@ -225,7 +225,7 @@ curl.exe -N -X POST http://127.0.0.1:8000/api/v1/agent/stream `
   -d '{"question":"哪个小时的订单取消率最高？","max_steps":6}'
 ```
 
-### Docker / Compose（静态配置已写；本机无 Docker，未实测）
+### Docker / Compose（本机实测：api/ui 均 healthy）
 
 ```powershell
 Copy-Item .env.example .env   # 填 LLM_API_KEY
@@ -233,6 +233,10 @@ docker compose up --build
 # API + Swagger: http://localhost:8000/docs
 # Streamlit UI:  http://localhost:8505
 ```
+
+> 默认基础镜像走 `docker.1ms.run/library/python:3.13-slim`、pip 走清华源、apt 走 `mirrors.tuna.tsinghua.edu.cn`，以适配本机网络。换网络时可覆盖：
+> `docker compose build --build-arg PYTHON_IMAGE=python:3.13-slim`
+> 服务只绑定 `127.0.0.1`，不暴露到外部网络。当前容器是本地演示，不是生产部署。
 
 ### MCP server（stdio）
 
@@ -422,7 +426,7 @@ taxi-data-ai-copilot/
 ├─ build_knowledge_index.py       # v0.6 SOP 分块与 embedding 构建
 ├─ knowledge/playbooks/           # v0.6 5 篇运营 SOP（18 个 chunks）
 ├─ mcp_server.py                  # v0.6 MCP server（3 tools, stdio）
-├─ Dockerfile / docker-compose.yml# v0.6 容器化（本机未实测 Docker）
+├─ Dockerfile / docker-compose.yml# v0.6 容器化（本机实测 api/ui healthy）
 ├─ agent_app.py                   # v0.6 可连续追问的 Agent 演示页（记忆/引用/轨迹）
 ├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
@@ -498,7 +502,7 @@ taxi-data-ai-copilot/
 
 - 仅支持单表、模拟数据；v0.6 有 TF-IDF 指标卡 + BGE/FAISS SOP 向量检索 + 单 Agent，不是多智能体、向量数据库服务或生产级 MCP 平台；
 - 多轮记忆保存在本地 SQLite（最近 3 轮）；没有跨设备同步/用户画像/长期知识沉淀；SSE 是步骤级事件，不是 token 级流；
-- Docker Compose 已写并做 YAML/指令静态校验，但本机没有 Docker，**未实际 build/up**；BGE 模型首次下载约需数分钟，Docker 构建里是 best-effort 预热，无缓存会用 lexical fallback；
+- Docker 已在本机实测 build/up，api/ui 均 healthy；默认使用 `docker.1ms.run` 基础镜像、清华 apt 与 pip 源（Docker Hub 直连在此网络超时）；BGE 模型已在构建阶段预热成功，换机器若无模型缓存会自动用 lexical fallback；
 - Agent 默认 6 步/8 次工具调用；模型偶尔会少于预期地调用工具，已有“必须检索+至少一条只读 SQL”的提醒/强制兜底；数字核验只标记未在 SQL 结果中出现的数字，不会自动改写答案；
 - 检索评测是 19 条同源手工回归集，不是独立基准；主指标 Top-1 16/19，Top-3 19/19；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；

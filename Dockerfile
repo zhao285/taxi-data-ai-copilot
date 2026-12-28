@@ -1,8 +1,12 @@
-# syntax=docker/dockerfile:1
-FROM python:3.13-slim
+# Docker Hub is not directly reachable from some networks (e.g. mainland China
+# in this environment).  Default to a working mirror; override for your own
+# network with: docker compose build --build-arg PYTHON_IMAGE=python:3.13-slim
+ARG PYTHON_IMAGE=docker.1ms.run/library/python:3.13-slim
+FROM ${PYTHON_IMAGE}
 
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG HF_ENDPOINT=https://hf-mirror.com
+ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -14,8 +18,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# curl for the container healthcheck; libgomp1 is needed by ONNX Runtime/FAISS.
-RUN apt-get update \
+# Debian's default security mirror can return 502 from this network; use a
+# reachable mirror. curl is for the healthcheck; libgomp1 is needed by
+# ONNX Runtime/FAISS.
+RUN sed -i "s|http://deb.debian.org|https://${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends curl libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 

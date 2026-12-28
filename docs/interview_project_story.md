@@ -283,7 +283,7 @@
 > 不是，是步骤级流：加载记忆、检索 SOP、工具开始/结束、核验、完成。好处是用户 0.5–2 秒就能看到进展，不是一个字一个字流；token streaming 是下一步。
 
 **Docker 你跑过吗？**
-> 没有，本机没装 Docker，只做了 YAML/Dockerfile 静态校验。不能把它说成“Docker 部署已跑通”；配置里写了 api/ui、healthcheck、named volume 和模型 fallback，设计可以讲，实测要承认没做。
+> 跑过。第一次 Docker Hub 直连超时、`# syntax` 拉 frontend 失败；改成 `docker.1ms.run` 的基础镜像后，apt 的 Debian security 源又 502，换清华源；最终 build 成功、BGE 模型预热、api/ui 都 healthy。容器里还验证了 dense SOP 检索、两轮记忆（5.68% / 229 单）和 SSE 15 个事件。它是本地演示容器，不是生产部署。
 
 **评测 7/7 能说明什么？**
 > 说明当前自建的 7 条规则都过了（含两轮记忆、越界澄清、写 SQL 拦截、复杂分析），并且有数据 run 的 grounded 为 1.0；不能说明泛化准确率。检索 12/12 也是同源查询。真实用户测试仍是下一步。
