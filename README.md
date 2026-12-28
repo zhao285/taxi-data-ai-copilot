@@ -1,4 +1,4 @@
-# 网约车运营数据 AI 分析助手（v0.5，模拟数据）
+# 网约车运营数据 AI 分析助手（v0.6，模拟数据）
 
 > **个人学习项目：全部数据由 Python 程序生成，不代表任何真实城市、平台或企业。**
 >
@@ -7,6 +7,8 @@
 > **v0.4 新增（2026-12-28）**：FastAPI 服务层、15 张指标卡 TF-IDF 检索增强、SQLite 反馈闭环、JSONL 请求日志、pytest + GitHub Actions。详见 [v0.4 发布说明](docs/v0.4_release_notes.md)。
 >
 > **v0.5 新增（2026-12-28）**：OpenAI Tool Calling 多步 Agent（强制指标检索 → 自主 `run_sql` → 观察 → 最终回答 + trace）、`POST /api/v1/agent/ask`、独立 `agent_app.py` 演示页；全量 SQL 结果表的数字核验；30 个 pytest 用例。详见 [v0.5 发布说明](docs/v0.5_release_notes.md)。
+>
+> **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
 
 ## 项目简介
 
@@ -19,7 +21,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：可运行的本地 MVP（v0.5：Streamlit UI + FastAPI API + 指标检索 + Tool-calling Agent + 反馈/测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。检索是轻量 TF-IDF，不是 embedding/vector DB；Agent 是单会话工具调用循环，不是多 Agent 平台或 MCP。没有公网部署。**
+**当前阶段：本地可跑的 v0.6 应用（LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 配置已提交但本机未安装 Docker，未实际 build。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -51,6 +53,33 @@ streamlit run real_taxi\app.py --server.port 8502
 
 指标检索是**轻量、可解释的检索增强**：它只提供指标定义与边界提醒，不检索数据值；LLM 仍需生成 SQL，随后由程序执行、校验并核验回答数字。检索评测结果和局限见 [v0.4 发布说明](docs/v0.4_release_notes.md#指标检索同源手工回归集)。
 
+## v0.6 新增：把 Agent 做成“有上下文、有依据、可观测”的应用
+
+```text
+用户问题
+  ↓ LangGraph
+memory（SQLite 读最近 3 轮会话）
+  ↓
+knowledge（BGE-small-zh 向量 → FAISS → 5 篇 SOP / 18 chunks，带 [K#]）
+  ↓
+agent（v0.5 Tool-calling 循环：指标卡检索 + 只读 SQL，6 步 / 8 次工具）
+  ↓
+verify（数字核验 + 引用编号核对）
+  ↓
+persist（回答写回 SQLite 会话记忆）
+```
+
+- **LangGraph 工作流**（`graph_workflow.py`）：显式的 `memory → knowledge → agent → verify → persist`；`GET /api/v1/agent/workflow` 可拿节点与 Mermaid（`docs/agent_workflow.mmd`）；`trace` 保留工具调用，响应有 `workflow_trace` 和 `engine=langgraph`；
+- **多轮记忆**（`session_store.py`）：最近 3 轮 question/answer 存入 SQLite，下轮带 `session_id` 即可追问“那快车呢？”；`memory_used`、`memory_saved`、`GET /api/v1/sessions/{id}`；Prompt 明确旧数字不是本轮证据；
+- **向量 SOP RAG**（`vector_rag.py` + `knowledge/playbooks/`）：5 篇运营 SOP → 18 个 chunk → `BAAI/bge-small-zh-v1.5` 512 维 → FAISS 余弦；无模型缓存自动退回字符 TF-IDF 并报告 `knowledge_backend=lexical`；带 `[K#]` 引用并可核对；
+- **SSE 流式**：`POST /api/v1/agent/stream`，事件从 `workflow_started`、`memory_loaded`、`knowledge_retrieved`、`tool_start/tool_result` 到 `verify_completed`、`workflow_completed`、`done`；Streamlit 用同一 `on_event` 回调在步骤间即时刷新；
+- **Agent 轨迹评测**（`eval_agent.py`）：7 个 case / 8 个 run，覆盖单指标、越界澄清、复杂分析、写 SQL 拒绝和两轮指代；2026-12-28 实测 **7/7 通过**、有数据运行 grounded 1.0、平均 3.88 步 / 2.88 次工具 / 6.86 秒；自建自动初筛，不是独立 benchmark；
+- **SOP 检索评测**（`eval_knowledge.py`）：12 条同源手工查询上 BGE dense Top-1 **12/12**、TF-IDF **6/12**（Top-3 都是 12/12）；不是独立 benchmark；
+- **MCP server**（`mcp_server.py`）：`search_metric_guidance`、`search_knowledge`、`run_sql` 三个 tools，stdio；可被 Claude Desktop/Cursor 等 MCP 客户端直接使用；
+- **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**本机无 Docker，只做了静态校验，未实际运行 compose**。
+
+完整的产品价值、指标与限制：[v0.6 发布说明](docs/v0.6_release_notes.md)；技术讲解：[v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)。
+
 ## v0.5 新增：Tool-calling Agent
 
 ```text
@@ -75,12 +104,14 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 
 ## 已实现的功能
 
-- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
-- `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：Agent 演示页；
+- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/agent/stream`、`/api/v1/agent/workflow`、`/api/v1/knowledge/search`、`/api/v1/sessions/{id}`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
+- `graph_workflow.py`：v0.6 LangGraph 五节点编排；`session_store.py`：SQLite 多轮记忆；`vector_rag.py`：BGE + FAISS 向量 SOP 检索、citation；`knowledge/playbooks/`：5 篇 SOP；
+- `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：可连续追问的 Streamlit 演示页；
+- `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付；`eval_agent.py` / `eval_knowledge.py`：轨迹与检索评测；
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop 共 30 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分共 52 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -99,6 +130,11 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - SQLite（Python 内置 `sqlite3`）
 - openai SDK（DeepSeek 的 OpenAI 兼容接口）
 - OpenAI Tool Calling / Function Calling（v0.5 Agent 工具循环）
+- LangGraph 1.3（v0.6 工作流编排；StateGraph + 节点 trace）
+- FastEmbed 0.10 + BGE-small-zh-v1.5（512 维 ONNX embedding）+ FAISS 1.16（本地余弦索引）
+- MCP 2.4（`MCPServer`，stdio）
+- SSE / `StreamingResponse` + `asyncio.to_thread`（步骤级事件流）
+- Docker / Docker Compose（静态验证；本机未安装 Docker）
 - python-dotenv
 - FastAPI 0.169、Pydantic 2.14、Uvicorn 0.58（OpenAPI/Swagger）
 - scikit-learn 1.10（TF-IDF + cosine 指标检索）
@@ -165,6 +201,59 @@ $a.answer; $a.trace | Select-Object step,tool,ok,row_count
 
 `/api/v1/agent/ask` 额外返回 `trace`（工具调用、SQL、行数、预览）、`ungrounded_numbers` 和 `steps`。
 
+```powershell
+# v0.6 多轮会话：不传 session_id 会自动创建并返回
+$r1 = Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/agent/ask `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"question":"机场订单的取消率是多少？"}'
+$r1.session_id; $r1.answer
+
+$r2 = Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/agent/ask `
+  -Method Post -ContentType 'application/json' `
+  -Body ('{"question":"那快车呢？","session_id":"' + $r1.session_id + '"}')
+$r2.memory_used; $r2.answer
+
+# 查看某次会话历史
+Invoke-RestMethod ("http://127.0.0.1:8000/api/v1/sessions/" + $r1.session_id)
+
+# 查看 SOP 向量检索（带 K1/K2/K3 引用）
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/knowledge/search?q=机场订单取消率怎么排查？&top_k=3'
+
+# SSE 流式（PowerShell 7；-N 关闭缓冲；ctrl+c 退出）
+curl.exe -N -X POST http://127.0.0.1:8000/api/v1/agent/stream `
+  -H "Content-Type: application/json" `
+  -d '{"question":"哪个小时的订单取消率最高？","max_steps":6}'
+```
+
+### Docker / Compose（静态配置已写；本机无 Docker，未实测）
+
+```powershell
+Copy-Item .env.example .env   # 填 LLM_API_KEY
+docker compose up --build
+# API + Swagger: http://localhost:8000/docs
+# Streamlit UI:  http://localhost:8505
+```
+
+### MCP server（stdio）
+
+```powershell
+python mcp_server.py   # stdio，供 Claude Desktop / Cursor 等 MCP 客户端配置
+```
+
+客户端配置示例（按你自己的路径改 `command`/`args`/`cwd`）：
+
+```json
+{
+  "mcpServers": {
+    "taxi-ops-agent": {
+      "command": "python",
+      "args": ["C:/Users/28959/Documents/taxi-data-ai-copilot/mcp_server.py"],
+      "cwd": "C:/Users/28959/Documents/taxi-data-ai-copilot"
+    }
+  }
+}
+```
+
 ### 命令行方式
 
 不打开网页也可以让模型生成并执行 SQL：
@@ -183,6 +272,8 @@ python eval_colloquial.py       # v0.1 基线
 python eval_colloquial_v2.py    # v0.2 口语化 + 澄清（历史快照；见下方说明）
 python eval_answers.py          # v0.3 回答层
 python real_taxi\eval_real_answers.py  # v0.3 真实出租车回答层
+python eval_agent.py            # v0.6 真实 LLM Agent 轨迹评测（7 case / 8 run）
+python eval_knowledge.py        # v0.6 SOP 检索：BGE dense vs TF-IDF（12 条同源查询）
 python eval_retrieval.py        # v0.4 指标检索回归
 python -m pytest -q             # v0.4 单元/API 测试（不调用 LLM，不联网）
 ```
@@ -306,6 +397,11 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.4 新技术栈讲解提纲](docs/v0.4_stack_teaching.md)
 - [v0.5 发布说明（Tool-calling Agent）](docs/v0.5_release_notes.md)
 - [v0.5 Agent 技术讲解提纲](docs/v0.5_agent_teaching.md)
+- [v0.6 发布说明：七项技术的理由、用户价值、证据与边界](docs/v0.6_release_notes.md)
+- [v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)
+- [v0.6 Agent 轨迹评测报告](docs/eval_agent_report.md)
+- [v0.6 SOP 检索评测报告](docs/eval_knowledge_report.md)
+- [v0.6 LangGraph 流程图](docs/agent_workflow.mmd)
 
 ## 项目结构
 
@@ -320,12 +416,21 @@ taxi-data-ai-copilot/
 ├─ knowledge/metric_cards.json    # v0.4 15 张指标口径卡（定义/SQL 规则/边界）
 ├─ pipeline.py                    # v0.4 检索→SQL→执行→回答→日志编排
 ├─ agent.py                       # v0.5 Tool-calling Agent loop + trace + 数字核验
-├─ agent_app.py                   # v0.5 Agent 演示页（轨迹/检索卡/grounded）
+├─ graph_workflow.py              # v0.6 LangGraph：memory→knowledge→agent→verify→persist
+├─ session_store.py               # v0.6 SQLite 多轮会话记忆
+├─ vector_rag.py                  # v0.6 BGE + FAISS 向量 SOP RAG + citations
+├─ build_knowledge_index.py       # v0.6 SOP 分块与 embedding 构建
+├─ knowledge/playbooks/           # v0.6 5 篇运营 SOP（18 个 chunks）
+├─ mcp_server.py                  # v0.6 MCP server（3 tools, stdio）
+├─ Dockerfile / docker-compose.yml# v0.6 容器化（本机未实测 Docker）
+├─ agent_app.py                   # v0.6 可连续追问的 Agent 演示页（记忆/引用/轨迹）
 ├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
 ├─ observability.py               # v0.4 JSONL 请求日志
 ├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
-├─ tests/                          # pytest 单元/接口/Agent 测试（30 个）
+├─ eval_agent.py / eval_agent_cases.json       # v0.6 Agent 轨迹评测
+├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP 测试（52 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -363,7 +468,14 @@ taxi-data-ai-copilot/
 │  ├─ agent_example_response.json
 │  ├─ v0.4_release_notes.md
 │  ├─ v0.5_release_notes.md
-│  └─ v0.5_agent_teaching.md
+│  ├─ v0.5_agent_teaching.md
+│  ├─ v0.6_release_notes.md
+│  ├─ v0.6_agent_teaching.md
+│  ├─ eval_agent_report.md / eval_agent_v06.json
+│  ├─ eval_knowledge_report.md / eval_knowledge_v06.json
+│  ├─ agent_workflow.mmd
+│  ├─ openapi_v0.6.json
+│  └─ openapi_v0.5.json
 ├─ real_taxi/                      # 真实哈尔滨出租车试点（独立）
 │  ├─ app.py                       # 真实数据 Streamlit 页面
 │  ├─ assistant.py                 # 真实数据问答
@@ -384,13 +496,15 @@ taxi-data-ai-copilot/
 
 ## 已知限制与下一步
 
-- 仅支持单表、模拟数据；v0.5 有 TF-IDF 指标检索 + 单会话 Tool-calling Agent，但不是 embedding/vector DB、多智能体或 MCP；
+- 仅支持单表、模拟数据；v0.6 有 TF-IDF 指标卡 + BGE/FAISS SOP 向量检索 + 单 Agent，不是多智能体、向量数据库服务或生产级 MCP 平台；
+- 多轮记忆保存在本地 SQLite（最近 3 轮）；没有跨设备同步/用户画像/长期知识沉淀；SSE 是步骤级事件，不是 token 级流；
+- Docker Compose 已写并做 YAML/指令静态校验，但本机没有 Docker，**未实际 build/up**；BGE 模型首次下载约需数分钟，Docker 构建里是 best-effort 预热，无缓存会用 lexical fallback；
 - Agent 默认 6 步/8 次工具调用；模型偶尔会少于预期地调用工具，已有“必须检索+至少一条只读 SQL”的提醒/强制兜底；数字核验只标记未在 SQL 结果中出现的数字，不会自动改写答案；
 - 检索评测是 19 条同源手工回归集，不是独立基准；主指标 Top-1 16/19，Top-3 19/19；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
 - v0.2 提示词更长，token 成本比 v0.1 高约 83%；已完成 1 位参与者（P1）的预试，仍需更多参与者；
 - 还没有公网部署、鉴权、限流与用户权限；feedback 为本地 SQLite 演示，不是生产级监控；
-- 下一步：扩充独立评测集/更多用户测试，评估 embedding 检索是否真的优于 TF-IDF；再考虑部署与权限。
+- 下一步：扩充独立评测集/更多用户测试，做 token 级流式、真实向量数据库/多轮压缩、鉴权与部署（这些目前不在项目里）。
 
 ## 声明
 

@@ -20,6 +20,8 @@ real_taxi/data/
 .vscode/
 *.log
 logs/
+data/fastembed_cache/
+data/requests.jsonl
 
 # User-test raw records (anonymous IDs only; keep local until reviewed)
 docs/user_test_records.csv

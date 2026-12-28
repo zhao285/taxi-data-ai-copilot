@@ -16,14 +16,17 @@ The loop is deterministic to test: LLM calls can be injected through a
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 from answer_layer import find_ungrounded_numbers_many
 from generate_sql import SCHEMA, extract_sql, make_client, run_select
 from metric_retriever import format_metric_context, retrieval_metadata, search_metrics
 from observability import append_request_log
+from session_store import format_history_for_prompt
+from vector_rag import format_knowledge_context
 
 
 AGENT_TOOLS: list[dict[str, Any]] = [
@@ -242,9 +245,14 @@ def _execute_tool(
     }
 
 
-def _check_agent_grounding(question: str, frames: list, answer: str) -> list[float]:
+def _check_agent_grounding(
+    question: str,
+    frames: list,
+    answer: str,
+    extra_texts: list[str] | None = None,
+) -> list[float]:
     """Check the final answer against all SQL result tables."""
-    return find_ungrounded_numbers_many(question, frames, answer)
+    return find_ungrounded_numbers_many(question, frames, answer, extra_texts=extra_texts)
 
 
 def _should_force_sql(question: str, retrieval_hits: dict[str, dict[str, Any]]) -> bool:
@@ -262,6 +270,21 @@ def _should_force_sql(question: str, retrieval_hits: dict[str, dict[str, Any]]) 
     return True
 
 
+def _emit(on_event: Callable[[dict[str, Any]], None] | None, event: dict[str, Any]) -> None:
+    """Send one workflow/Agent event without ever letting a UI callback break a run."""
+    if on_event is None:
+        return
+    try:
+        on_event(event)
+    except Exception:
+        pass
+
+
+def _citations_used(answer: str) -> list[str]:
+    found = {f"K{number}" for number in re.findall(r"\[K(\d+)\]", answer or "")}
+    return sorted(found, key=lambda value: int(value[1:]))
+
+
 def run_agent(
     question: str,
     *,
@@ -269,6 +292,11 @@ def run_agent(
     max_tool_calls: int = 8,
     client=None,
     model: str | None = None,
+    request_id: str | None = None,
+    prior_turns: list[dict[str, Any]] | None = None,
+    knowledge_hits: list[dict[str, Any]] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     """Run the tool-calling Agent loop and return a JSON-serializable result."""
     question = (question or "").strip()
@@ -281,10 +309,17 @@ def run_agent(
         client, model = make_client()
     model = model or "unknown"
 
-    request_id = "agt_" + uuid.uuid4().hex[:12]
+    request_id = request_id or ("agt_" + uuid.uuid4().hex[:12])
     started = time.perf_counter()
+    history_block = format_history_for_prompt(prior_turns or [])
+    knowledge_block = format_knowledge_context(knowledge_hits or [])
+    system_content = AGENT_SYSTEM_PROMPT + "\n\n【表结构】\n" + SCHEMA
+    if knowledge_block:
+        system_content += "\n\n" + knowledge_block
+    if history_block:
+        system_content += "\n\n" + history_block
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT + "\n\n【表结构】\n" + SCHEMA},
+        {"role": "system", "content": system_content},
         {"role": "user", "content": question},
     ]
     trace: list[dict[str, Any]] = []
@@ -296,6 +331,17 @@ def run_agent(
     error: str | None = None
     steps_used = 0
     sql_attempted = False
+    _emit(
+        on_event,
+        {
+            "type": "agent_started",
+            "request_id": request_id,
+            "session_id": session_id,
+            "max_steps": max_steps,
+            "memory_used": len(prior_turns or []),
+            "knowledge_count": len(knowledge_hits or []),
+        },
+    )
 
     for step in range(1, max_steps + 1):
         steps_used = step
@@ -370,10 +416,36 @@ def run_agent(
                 messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_content})
                 continue
             tool_started = time.perf_counter()
+            _emit(
+                on_event,
+                {
+                    "type": "tool_start",
+                    "request_id": request_id,
+                    "step": step,
+                    "tool": name,
+                    "arguments": arguments,
+                },
+            )
             tool_content, trace_info = _execute_tool(
                 name, arguments, question, retrieval_hits, result_frames
             )
-            trace.append({"step": step, "elapsed_ms": round((time.perf_counter() - tool_started) * 1000, 1), **trace_info})
+            elapsed_ms = round((time.perf_counter() - tool_started) * 1000, 1)
+            trace.append({"step": step, "elapsed_ms": elapsed_ms, **trace_info})
+            _emit(
+                on_event,
+                {
+                    "type": "tool_result",
+                    "request_id": request_id,
+                    "step": step,
+                    "tool": name,
+                    "ok": bool(trace_info.get("ok")),
+                    "row_count": trace_info.get("row_count"),
+                    "error": trace_info.get("error"),
+                    "summary": trace_info.get("summary"),
+                    "retrieved": trace_info.get("retrieved"),
+                    "duration_ms": elapsed_ms,
+                },
+            )
             messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_content})
     else:
         # We exhausted the loop on a tool call without receiving a final answer.
@@ -387,7 +459,15 @@ def run_agent(
     # Clarifications/out-of-scope answers may contain dates; only run the
     # numeric check once the Agent actually retrieved a data table.
     if answer and result_frames:
-        bad_numbers = _check_agent_grounding(question, result_frames, answer)
+        extra_texts: list[str] = []
+        for hit in retrieval_hits.values():
+            extra_texts.append(str(hit.get("definition", "")))
+            extra_texts.extend(str(caveat) for caveat in hit.get("caveats", []) or [])
+        for hit in knowledge_hits or []:
+            extra_texts.extend(
+                [str(hit.get("title", "")), str(hit.get("heading", "")), str(hit.get("text", ""))]
+            )
+        bad_numbers = _check_agent_grounding(question, result_frames, answer, extra_texts=extra_texts)
         grounded = not bad_numbers
 
     timings = {
@@ -395,6 +475,18 @@ def run_agent(
         "total_ms": round((time.perf_counter() - started) * 1000, 1),
     }
     hits_sorted = sorted(retrieval_hits.values(), key=lambda hit: hit["score"], reverse=True)
+    citations_used = _citations_used(answer or "")
+    _emit(
+        on_event,
+        {
+            "type": "answer_ready",
+            "request_id": request_id,
+            "answer": answer,
+            "grounded": grounded,
+            "ungrounded_numbers": bad_numbers,
+            "steps": steps_used,
+        },
+    )
     result = {
         "request_id": request_id,
         "answer": answer,
@@ -407,6 +499,10 @@ def run_agent(
         "usage": usage_total or None,
         "steps": steps_used,
         "error": error,
+        "session_id": session_id,
+        "memory_used": len(prior_turns or []),
+        "knowledge": knowledge_hits or [],
+        "citations_used": citations_used,
     }
     try:
         append_request_log(
@@ -414,6 +510,10 @@ def run_agent(
                 "request_id": request_id,
                 "question": question,
                 "mode": "agent",
+                "session_id": session_id,
+                "memory_turns": len(prior_turns or []),
+                "knowledge_ids": [hit.get("chunk_id") for hit in (knowledge_hits or [])],
+                "citations_used": citations_used,
                 "answer_chars": len(answer or ""),
                 "grounded": grounded,
                 "ungrounded_numbers": bad_numbers,

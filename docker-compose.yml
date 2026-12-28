@@ -1,0 +1,46 @@
+services:
+  api:
+    build: .
+    image: taxi-data-ai-copilot:local
+    env_file: .env
+    environment:
+      TAXI_REQUEST_LOG: /app/data/requests.jsonl
+      TAXI_FEEDBACK_DB: /app/data/feedback.db
+      TAXI_SESSION_DB: /app/data/sessions.db
+      TAXI_KB_CACHE_DIR: /app/data/fastembed_cache
+      TAXI_KB_EMBED_BACKEND: ${TAXI_KB_EMBED_BACKEND:-auto}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    ports:
+      - "8000:8000"
+    volumes:
+      - taxi_data:/app/data
+    restart: unless-stopped
+
+  ui:
+    build: .
+    image: taxi-data-ai-copilot:local
+    command:
+      - streamlit
+      - run
+      - agent_app.py
+      - --server.address=0.0.0.0
+      - --server.port=8505
+    env_file: .env
+    environment:
+      TAXI_REQUEST_LOG: /app/data/requests.jsonl
+      TAXI_FEEDBACK_DB: /app/data/feedback.db
+      TAXI_SESSION_DB: /app/data/sessions.db
+      TAXI_KB_CACHE_DIR: /app/data/fastembed_cache
+      TAXI_KB_EMBED_BACKEND: ${TAXI_KB_EMBED_BACKEND:-auto}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    ports:
+      - "8505:8505"
+    volumes:
+      - taxi_data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  taxi_data:

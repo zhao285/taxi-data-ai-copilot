@@ -17,5 +17,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Build deterministic demo data and knowledge chunks
+        run: |
+          python generate_data.py
+          python load_to_sqlite.py
+          python build_knowledge_index.py --chunks-only
       - name: Run tests
+        env:
+          TAXI_KB_EMBED_BACKEND: lexical
         run: pytest -q

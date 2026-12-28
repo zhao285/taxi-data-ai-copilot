@@ -28,3 +28,11 @@ def test_many_results_allow_numbers_from_any_query():
     ]
     assert find_ungrounded_numbers_many("雨天和晴天取消率差多少？", frames, "相差 2.07 个百分点。") == []
     assert find_ungrounded_numbers_many("雨天和晴天取消率差多少？", frames, "相差 3.33 个百分点。") == [3.33]
+
+
+def test_metric_formula_in_retrieval_text_is_not_a_data_claim():
+    frames = [pd.DataFrame([{"cancel_rate_pct": 11.11}])]
+    answer = "取消率 = AVG(is_cancelled) * 100，最高为 11.11%。"
+    assert find_ungrounded_numbers_many("哪个小时取消率最高？", frames, answer) == [100.0]
+    extra = ["取消率 = AVG(is_cancelled) * 100；比较时报告百分点差。"]
+    assert find_ungrounded_numbers_many("哪个小时取消率最高？", frames, answer, extra_texts=extra) == []

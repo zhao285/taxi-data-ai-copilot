@@ -97,6 +97,7 @@ def find_ungrounded_numbers_many(
     question: str,
     results: list[pd.DataFrame],
     answer: str,
+    extra_texts: list[str] | None = None,
 ) -> list[float]:
     """Check an Agent's final answer against *all* SQL result tables.
 
@@ -105,6 +106,11 @@ def find_ungrounded_numbers_many(
     pairwise differences between numeric values, e.g. a computed delta).
     """
     allowed = extract_numbers(question)
+    # Numbers that appear in retrieval/knowledge context (e.g. the "100" in
+    # the formula AVG(is_cancelled)*100) are not data claims; allow them so a
+    # quoted metric definition doesn't trigger a false grounding warning.
+    for text in extra_texts or []:
+        allowed += extract_numbers(text or "")
     numeric_values: list[float] = []
     for result in results:
         if result is None or result.empty:

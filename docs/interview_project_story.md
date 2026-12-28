@@ -243,3 +243,47 @@
 
 **能投 Agent 开发岗吗？**
 > 能投 AI 应用开发/Agent 开发实习、AI 产品/数据产品、LLM 应用评测；核心匹配是 Python/API/Function Calling/RAG/SQL/评测。不是算法研究或大规模多 Agent 基础设施岗位的强匹配，不要把 TF-IDF 说成 vector RAG。
+
+## 13. v0.6 更新（LangGraph + 向量 RAG + 多轮记忆 + SSE + 评测 + MCP + Docker）
+
+> 详细讲解见 `docs/v0.6_agent_teaching.md` 与 `docs/v0.6_release_notes.md`。
+> 更新日期 2026-12-28；52 个 pytest；真实 LLM 评测 7/7（自建自动初筛，不是独立 benchmark）。
+
+### 30 秒更新版
+
+> v0.6 我把原来的单轮工具循环做成了一套有上下文的应用：LangGraph 固定“记忆→向量 SOP 检索→Agent→核验→存记忆”五步；用 SQLite 记住最近 3 轮，所以能接着问“那快车呢？”；用 BGE + FAISS 检索 5 篇运营 SOP 并引用 `[K1]`；加了 SSE 步骤级流式接口和多轮会话接口；写了 7 case / 8 run 的 Agent 轨迹评测和独立 SOP 检索评测；把三个工具通过 MCP server 暴露出去；补了 Dockerfile/Compose。52 个测试通过，代码已推 GitHub。
+
+### 可直接说的数字
+
+| 数字 | 含义 |
+|---|---|
+| 5 个节点 | `memory → knowledge → agent → verify → persist` |
+| 5 篇 / 18 段 | SOP 文档与 chunks |
+| 512 维 | `BAAI/bge-small-zh-v1.5` embedding |
+| 12/12 vs 6/12 | BGE dense 与 TF-IDF 的 Top-1（12 条同源手工查询；不是独立 benchmark） |
+| 3 轮 | 会话默认带入最近 3 轮 |
+| 6 步 / 8 次工具 | Agent 预算 |
+| 7/7（8 run） | Agent 轨迹自动初筛通过；平均 3.88 步、2.88 次工具、6.86 秒 |
+| 1.0 | 有数据 run 的 grounded 比例 |
+| 52 | pytest 用例 |
+| 3 个 tools | MCP：`search_metric_guidance`、`search_knowledge`、`run_sql` |
+
+### 新追问
+
+**为什么加 LangGraph，不是写 while？**
+> while 处理“该调哪个工具”；LangGraph 把每次回答前后的固定环节显式成节点（记忆、检索、核验、持久化），可以加节点、看 trace。工具安全与循环仍在 `agent.py`，不重复。
+
+**向量 RAG 跟原来的 TF-IDF 检索有什么关系？**
+> 指标卡 TF-IDF 负责“口径定义与陷阱”；SOP 向量检索负责“怎么诊断、样本量怎么判断、建议边界”。两个都只是上下文不是数据；数据只来自只读 SQL。没有 BGE 缓存会退回 lexical，`knowledge_backend` 会写清楚。
+
+**“那快车呢？”真的会重新查数吗？**
+> 会。记忆 Prompt 明确“旧数字不是本轮证据”，要重新检索和 SQL。A07 第一轮机场整体 9.0%，第二轮重新查回机场快车 5.68% / 229 单，`memory_used=1`。这是实际两轮测试，不是只塞历史。
+
+**SSE 是 token 流吗？**
+> 不是，是步骤级流：加载记忆、检索 SOP、工具开始/结束、核验、完成。好处是用户 0.5–2 秒就能看到进展，不是一个字一个字流；token streaming 是下一步。
+
+**Docker 你跑过吗？**
+> 没有，本机没装 Docker，只做了 YAML/Dockerfile 静态校验。不能把它说成“Docker 部署已跑通”；配置里写了 api/ui、healthcheck、named volume 和模型 fallback，设计可以讲，实测要承认没做。
+
+**评测 7/7 能说明什么？**
+> 说明当前自建的 7 条规则都过了（含两轮记忆、越界澄清、写 SQL 拦截、复杂分析），并且有数据 run 的 grounded 为 1.0；不能说明泛化准确率。检索 12/12 也是同源查询。真实用户测试仍是下一步。
