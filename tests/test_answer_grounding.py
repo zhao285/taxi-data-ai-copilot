@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from answer_layer import find_ungrounded_numbers
+from answer_layer import find_ungrounded_numbers, find_ungrounded_numbers_many
 
 
 def test_numbers_in_result_and_question_are_grounded():
@@ -19,3 +19,12 @@ def test_invented_number_is_reported():
 def test_calculated_difference_is_allowed():
     result = pd.DataFrame([{"a": 61.08, "b": 53.31}])
     assert find_ungrounded_numbers("差多少？", result, "相差 7.77 单。") == []
+
+
+def test_many_results_allow_numbers_from_any_query():
+    frames = [
+        pd.DataFrame([{"weather": "雨", "cancel_rate_pct": 8.49}]),
+        pd.DataFrame([{"weather": "晴", "cancel_rate_pct": 6.42}]),
+    ]
+    assert find_ungrounded_numbers_many("雨天和晴天取消率差多少？", frames, "相差 2.07 个百分点。") == []
+    assert find_ungrounded_numbers_many("雨天和晴天取消率差多少？", frames, "相差 3.33 个百分点。") == [3.33]

@@ -91,3 +91,40 @@ class FeedbackStatsResponse(BaseModel):
     helpful: int
     unhelpful: int
     helpful_rate: float | None = None
+
+
+class AgentAskRequest(BaseModel):
+    question: str = Field(
+        ...,
+        min_length=2,
+        max_length=300,
+        description="需要 Agent 多步分析的问题",
+    )
+    max_steps: int = Field(
+        default=6,
+        ge=1,
+        le=10,
+        description="Agent 最多调用模型的轮数",
+    )
+
+    @field_validator("question")
+    @classmethod
+    def question_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("问题至少需要 2 个字符")
+        return value
+
+
+class AgentAskResponse(BaseModel):
+    request_id: str
+    answer: str | None = None
+    grounded: bool | None = None
+    ungrounded_numbers: list[float] = Field(default_factory=list)
+    trace: list[dict[str, Any]] = Field(default_factory=list)
+    retrieval: list[MetricHit] = Field(default_factory=list)
+    timings_ms: dict[str, float] = Field(default_factory=dict)
+    model: str | None = None
+    usage: dict[str, Any] | None = None
+    steps: int = 0
+    error: str | None = None

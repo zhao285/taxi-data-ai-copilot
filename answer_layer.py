@@ -93,6 +93,44 @@ def find_ungrounded_numbers(question: str, result: pd.DataFrame, answer: str) ->
     return sorted(set(bad))
 
 
+def find_ungrounded_numbers_many(
+    question: str,
+    results: list[pd.DataFrame],
+    answer: str,
+) -> list[float]:
+    """Check an Agent's final answer against *all* SQL result tables.
+
+    The multi-step Agent can run several SELECT queries. A number is allowed
+    if it appears in the question or in any returned table (including simple
+    pairwise differences between numeric values, e.g. a computed delta).
+    """
+    allowed = extract_numbers(question)
+    numeric_values: list[float] = []
+    for result in results:
+        if result is None or result.empty:
+            continue
+        for column in result.columns:
+            series = result[column]
+            if pd.api.types.is_numeric_dtype(series):
+                numeric_values += [float(value) for value in series.dropna().tolist()]
+            else:
+                allowed += extract_numbers(" ".join(series.dropna().astype(str).tolist()))
+        allowed += extract_numbers(" ".join(map(str, result.columns)))
+    allowed += numeric_values
+    allowed += [
+        abs(a - b)
+        for i, a in enumerate(numeric_values)
+        for b in numeric_values[i + 1 :]
+    ]
+    # Tiny ordinals/quantities such as "第1名" are harmless.
+    allowed += [float(i) for i in range(11)]
+    bad = []
+    for value in extract_numbers(_strip_date_tokens(answer)):
+        if not _is_allowed_number(value, allowed):
+            bad.append(value)
+    return sorted(set(bad))
+
+
 def generate_answer(
     question: str,
     sql: str,

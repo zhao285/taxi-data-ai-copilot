@@ -1,0 +1,436 @@
+"""v0.5 tool-calling analytics agent.
+
+The v0.4 assistant is a fixed chain (retrieval → one SQL → answer).  This
+module adds an explicit Agent loop on top of the same safety tools:
+
+1. The model must first call ``search_metric_guidance`` (RAG over metric cards).
+2. It then decides whether to call ``run_sql`` (one or more read-only queries).
+3. It reads each observation and decides on the next tool call.
+4. When it has enough evidence it writes the final answer; numbers are
+   checked against *all* SQL result tables returned during the run.
+
+The loop is deterministic to test: LLM calls can be injected through a
+``client`` object, and every tool call is recorded in the returned trace.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from typing import Any
+
+from answer_layer import find_ungrounded_numbers_many
+from generate_sql import SCHEMA, extract_sql, make_client, run_select
+from metric_retriever import format_metric_context, retrieval_metadata, search_metrics
+from observability import append_request_log
+
+
+AGENT_TOOLS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_metric_guidance",
+            "description": (
+                "检索本地指标口径卡（RAG）。返回指标定义、SQL 规则、边界提醒和卡片 id。"
+                "不要用这个工具查数据值。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "要查的口语化指标/口径问题"},
+                    "top_k": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_sql",
+            "description": (
+                "在只读 SQLite 模拟网约车数据上执行一条 SELECT 或 WITH...SELECT 查询，"
+                "返回列名、行数和最多 100 行结果。只能查 rides 表。"
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "sql": {"type": "string", "description": "单条 SQLite SELECT/CTE 查询"},
+                },
+                "required": ["sql"],
+            },
+        },
+    },
+]
+
+
+AGENT_SYSTEM_PROMPT = """你是“网约车运营数据分析 Agent”，服务于不会写 SQL 的运营同学。
+你要通过工具获取证据，不要凭记忆直接回答。
+
+工具使用规则：
+1. 第一步只调用一次 search_metric_guidance 检索指标口径与边界（query 直接用用户问题）；
+   检索卡只提供定义，不代表数据结果。
+2. 需要数据时调用 run_sql。SQL 只允许 SQLite 的一条 SELECT 或 WITH...SELECT，只能访问 rides 表；
+   程序会强制只读、拒绝写操作并最多返回 100 行。
+3. 复杂问题可拆成多次查询，但总工具调用预算约 8 次（1 次检索 + 最多 5–7 条 SQL）：
+   每次看结果的行数、口径、空值和时间范围，再决定是否继续查。优先用综合 SQL 定位；
+   不要逐小时/逐车型/逐天气穷举，不要重复查同一件事。SQL 报错时读取错误并修正，最多重试一次。
+4. 最终回答必须中文、结论先行、控制在 300–500 字：2–4 条关键发现 + 1–2 条限制或试验方向；
+   只列支撑结论的关键数字，不要复述所有查询结果；数字必须直接来自工具返回的结果，
+   不要自行心算差值、汇总或“约”数——需要汇总/占比/差值时，请先用 SQL 算出来；
+   不要编造工具没有返回的数字、字段或因果原因。
+5. 数据只覆盖 2026-01-01 至 2026-03-31 的模拟数据，不能代表真实城市或平台。
+   如果问题超出范围、信息不足或需要成本/供给等外部数据，直接说明限制并请用户补充。
+6. 对“提升收入/怎么优化”类问题，给出基于查询结果的 2–3 条试验方向，并说明是假设、不承诺收益。
+7. 最终答案不用贴 SQL；系统会自动展示执行轨迹和依据。
+"""
+
+
+def _records(frame) -> list[dict[str, Any]]:
+    if frame.empty:
+        return []
+    return json.loads(frame.to_json(orient="records", force_ascii=False))
+
+
+def _usage_dict(response) -> dict[str, int]:
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return {}
+    if hasattr(usage, "model_dump"):
+        data = usage.model_dump()
+    elif isinstance(usage, dict):
+        data = usage
+    else:
+        data = {}
+    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
+    return {key: int(data.get(key) or 0) for key in keys if data.get(key) is not None}
+
+
+def _add_usage(total: dict[str, int], one: dict[str, int]) -> None:
+    for key, value in one.items():
+        total[key] = total.get(key, 0) + value
+
+
+def _assistant_message(message) -> dict[str, Any]:
+    """Convert an SDK message (or test double) into the API message format."""
+    if isinstance(message, dict):
+        return message
+    tool_calls = getattr(message, "tool_calls", None) or []
+    out: dict[str, Any] = {"role": "assistant", "content": getattr(message, "content", None) or ""}
+    if tool_calls:
+        out["tool_calls"] = [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {
+                    "name": call.function.name,
+                    "arguments": call.function.arguments,
+                },
+            }
+            for call in tool_calls
+        ]
+    return out
+
+
+def _tool_call_parts(call) -> tuple[str, str, str, str]:
+    """Return (call_id, name, raw_arguments, arguments_json)."""
+    call_id = getattr(call, "id", "")
+    function = getattr(call, "function", None)
+    name = getattr(function, "name", "")
+    raw_arguments = getattr(function, "arguments", "") or ""
+    return call_id, name, raw_arguments, raw_arguments
+
+
+def _parse_arguments(raw: str) -> dict[str, Any]:
+    try:
+        parsed = json.loads(raw or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def _execute_tool(
+    name: str,
+    arguments: dict[str, Any],
+    question: str,
+    retrieval_hits: dict[str, dict[str, Any]],
+    result_frames: list[Any],
+) -> tuple[str, dict[str, Any]]:
+    """Execute one tool and return (tool message content, trace info)."""
+    if name == "search_metric_guidance":
+        query = str(arguments.get("query") or question).strip()
+        try:
+            top_k = max(1, min(int(arguments.get("top_k", 3)), 5))
+        except (TypeError, ValueError):
+            top_k = 3
+        hits = search_metrics(query, top_k=top_k)
+        for hit in hits:
+            existing = retrieval_hits.get(hit["id"])
+            if existing is None or hit["score"] > existing["score"]:
+                retrieval_hits[hit["id"]] = hit
+        content = json.dumps(
+            {
+                "cards": [
+                    {
+                        "id": hit["id"],
+                        "title": hit["title"],
+                        "similarity": hit["score"],
+                    }
+                    for hit in hits
+                ],
+                "context": format_metric_context(hits) or "没有匹配到指标卡。",
+            },
+            ensure_ascii=False,
+        )
+        summary = "检索到 " + ("、".join(hit["id"] for hit in hits) if hits else "0 张卡")
+        return content, {
+            "tool": name,
+            "arguments": {"query": query, "top_k": top_k},
+            "ok": True,
+            "summary": summary,
+            "retrieved": [hit["id"] for hit in hits],
+        }
+
+    if name == "run_sql":
+        raw_sql = str(arguments.get("sql") or "")
+        started = time.perf_counter()
+        try:
+            sql = extract_sql(raw_sql)
+            frame = run_select(sql)
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            return json.dumps({"ok": False, "error": message}, ensure_ascii=False), {
+                "tool": name,
+                "arguments": {"sql": raw_sql},
+                "ok": False,
+                "error": message,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            }
+
+        result_frames.append(frame)
+        rows = _records(frame)
+        preview = rows[:20]
+        content = json.dumps(
+            {
+                "ok": True,
+                "sql": sql,
+                "columns": list(frame.columns),
+                "row_count": len(rows),
+                "rows": preview,
+                "rows_truncated": len(rows) > len(preview),
+            },
+            ensure_ascii=False,
+            default=str,
+        )
+        return content, {
+            "tool": name,
+            "arguments": {"sql": sql},
+            "ok": True,
+            "row_count": len(rows),
+            "columns": list(frame.columns),
+            "preview_rows": preview[:5],
+            "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+        }
+
+    message = f"未知工具：{name}"
+    return json.dumps({"ok": False, "error": message}, ensure_ascii=False), {
+        "tool": name,
+        "arguments": arguments,
+        "ok": False,
+        "error": message,
+    }
+
+
+def _check_agent_grounding(question: str, frames: list, answer: str) -> list[float]:
+    """Check the final answer against all SQL result tables."""
+    return find_ungrounded_numbers_many(question, frames, answer)
+
+
+def _should_force_sql(question: str, retrieval_hits: dict[str, dict[str, Any]]) -> bool:
+    """After RAG, ensure a data question does not end without any data evidence.
+
+    Out-of-scope/ambiguous questions (top card = data_scope, or no meaningful
+    retrieval hit) are left to the model to clarify.  Other questions force
+    one ``run_sql`` call on the next turn, after which the model chooses freely.
+    """
+    if not retrieval_hits:
+        return False
+    top = max(retrieval_hits.values(), key=lambda hit: hit["score"])
+    if top["id"] == "data_scope" or top["score"] < 0.06:
+        return False
+    return True
+
+
+def run_agent(
+    question: str,
+    *,
+    max_steps: int = 6,
+    max_tool_calls: int = 8,
+    client=None,
+    model: str | None = None,
+) -> dict[str, Any]:
+    """Run the tool-calling Agent loop and return a JSON-serializable result."""
+    question = (question or "").strip()
+    if not question:
+        raise ValueError("question must not be empty")
+    if max_steps < 1:
+        raise ValueError("max_steps must be >= 1")
+
+    if client is None:
+        client, model = make_client()
+    model = model or "unknown"
+
+    request_id = "agt_" + uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": AGENT_SYSTEM_PROMPT + "\n\n【表结构】\n" + SCHEMA},
+        {"role": "user", "content": question},
+    ]
+    trace: list[dict[str, Any]] = []
+    retrieval_hits: dict[str, dict[str, Any]] = {}
+    result_frames: list[Any] = []
+    usage_total: dict[str, int] = {}
+    model_ms = 0.0
+    answer: str | None = None
+    error: str | None = None
+    steps_used = 0
+    sql_attempted = False
+
+    for step in range(1, max_steps + 1):
+        steps_used = step
+        # First step: force the RAG tool so retrieval isn't optional/forgotten.
+        tool_choice: Any = "auto"
+        if step == 1:
+            tool_choice = {
+                "type": "function",
+                "function": {"name": "search_metric_guidance"},
+            }
+        elif not sql_attempted and _should_force_sql(question, retrieval_hits):
+            # If the model is tempted to stop after retrieval alone, require
+            # one read-only SQL observation before allowing a final answer.
+            tool_choice = {"type": "function", "function": {"name": "run_sql"}}
+        model_started = time.perf_counter()
+        response = client.chat.completions.create(
+            model=model,
+            temperature=0,
+            messages=messages,
+            tools=AGENT_TOOLS,
+            tool_choice=tool_choice,
+        )
+        model_ms += (time.perf_counter() - model_started) * 1000
+        _add_usage(usage_total, _usage_dict(response))
+        message = response.choices[0].message
+        tool_calls = getattr(message, "tool_calls", None) or []
+        content = getattr(message, "content", None) or ""
+        messages.append(_assistant_message(message))
+
+        if not tool_calls:
+            need_sql = (not sql_attempted) and _should_force_sql(question, retrieval_hits)
+            if need_sql and step < max_steps:
+                # Some model responses (rarely) ignore the forced tool choice
+                # and claim no SQL tool exists. Never accept that as final for
+                # a data question: remind it and continue the loop.
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "提醒：你尚未调用 run_sql，当前没有数据证据；run_sql 工具仍然可用。"
+                            "请先调用 run_sql 查询，再基于工具结果给出最终回答。"
+                        ),
+                    }
+                )
+                continue
+            answer = str(content).strip()
+            break
+
+        for call in tool_calls:
+            call_id, name, raw_arguments, _ = _tool_call_parts(call)
+            arguments = _parse_arguments(raw_arguments)
+            if name == "run_sql":
+                sql_attempted = True
+            if len(trace) >= max_tool_calls:
+                tool_content = json.dumps(
+                    {
+                        "ok": False,
+                        "error": "工具调用预算已用完，请立即基于已有工具结果写最终回答。",
+                    },
+                    ensure_ascii=False,
+                )
+                trace.append(
+                    {
+                        "step": step,
+                        "tool": name,
+                        "arguments": arguments,
+                        "ok": False,
+                        "error": "tool_call_budget_exhausted",
+                        "elapsed_ms": 0.0,
+                    }
+                )
+                messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_content})
+                continue
+            tool_started = time.perf_counter()
+            tool_content, trace_info = _execute_tool(
+                name, arguments, question, retrieval_hits, result_frames
+            )
+            trace.append({"step": step, "elapsed_ms": round((time.perf_counter() - tool_started) * 1000, 1), **trace_info})
+            messages.append({"role": "tool", "tool_call_id": call_id, "content": tool_content})
+    else:
+        # We exhausted the loop on a tool call without receiving a final answer.
+        error = f"达到最大步数 {max_steps}，Agent 还没有给出最终回答。"
+
+    if answer is None and error is None:
+        error = "模型没有返回最终回答。"
+
+    bad_numbers: list[float] = []
+    grounded: bool | None = None
+    # Clarifications/out-of-scope answers may contain dates; only run the
+    # numeric check once the Agent actually retrieved a data table.
+    if answer and result_frames:
+        bad_numbers = _check_agent_grounding(question, result_frames, answer)
+        grounded = not bad_numbers
+
+    timings = {
+        "model_ms": round(model_ms, 1),
+        "total_ms": round((time.perf_counter() - started) * 1000, 1),
+    }
+    hits_sorted = sorted(retrieval_hits.values(), key=lambda hit: hit["score"], reverse=True)
+    result = {
+        "request_id": request_id,
+        "answer": answer,
+        "grounded": grounded,
+        "ungrounded_numbers": bad_numbers,
+        "trace": trace,
+        "retrieval": retrieval_metadata(hits_sorted),
+        "timings_ms": timings,
+        "model": model,
+        "usage": usage_total or None,
+        "steps": steps_used,
+        "error": error,
+    }
+    try:
+        append_request_log(
+            {
+                "request_id": request_id,
+                "question": question,
+                "mode": "agent",
+                "answer_chars": len(answer or ""),
+                "grounded": grounded,
+                "ungrounded_numbers": bad_numbers,
+                "retrieval_ids": [hit["id"] for hit in hits_sorted],
+                "tool_calls": [entry["tool"] for entry in trace],
+                "steps": steps_used,
+                "timings_ms": timings,
+                "error": error,
+            }
+        )
+    except OSError:
+        pass
+    return result
+
+
+if __name__ == "__main__":
+    import sys
+
+    q = " ".join(sys.argv[1:]).strip() or "哪个小时的订单取消率最高？"
+    print(run_agent(q)["answer"])

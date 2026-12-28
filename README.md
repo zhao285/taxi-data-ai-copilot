@@ -1,10 +1,12 @@
-# 网约车运营数据 AI 分析助手（v0.4，模拟数据）
+# 网约车运营数据 AI 分析助手（v0.5，模拟数据）
 
 > **个人学习项目：全部数据由 Python 程序生成，不代表任何真实城市、平台或企业。**
 >
 > 输入口语化中文问题 → 能回答就生成 SQLite 查询并只读执行 → LLM 把查询结果说成一句明确的答案 → 信息不足时先澄清 → 用评测集和标准答案对照。
 
 > **v0.4 新增（2026-12-28）**：FastAPI 服务层、15 张指标卡 TF-IDF 检索增强、SQLite 反馈闭环、JSONL 请求日志、pytest + GitHub Actions。详见 [v0.4 发布说明](docs/v0.4_release_notes.md)。
+>
+> **v0.5 新增（2026-12-28）**：OpenAI Tool Calling 多步 Agent（强制指标检索 → 自主 `run_sql` → 观察 → 最终回答 + trace）、`POST /api/v1/agent/ask`、独立 `agent_app.py` 演示页；全量 SQL 结果表的数字核验；30 个 pytest 用例。详见 [v0.5 发布说明](docs/v0.5_release_notes.md)。
 
 ## 项目简介
 
@@ -17,7 +19,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：可运行的本地 MVP（v0.4：Streamlit UI + FastAPI API + 指标检索 + 反馈/测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。检索是轻量 TF-IDF，不是 embedding/vector DB 或 Agent；没有公网部署。**
+**当前阶段：可运行的本地 MVP（v0.5：Streamlit UI + FastAPI API + 指标检索 + Tool-calling Agent + 反馈/测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。检索是轻量 TF-IDF，不是 embedding/vector DB；Agent 是单会话工具调用循环，不是多 Agent 平台或 MCP。没有公网部署。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -45,17 +47,40 @@ streamlit run real_taxi\app.py --server.port 8502
 - **指标卡检索**：`knowledge/metric_cards.json` 有 15 张卡片（指标定义、SQL 规则、边界、口语别名）；TF-IDF 字符 2–4 gram + cosine 相似度 + 少量边界规则重排，Top-3 注入 SQL Prompt；`GET /api/v1/metrics/search` 可单独调试；
 - **反馈闭环**：`POST /api/v1/feedback`、`GET /api/v1/feedback/stats`，SQLite 按 `request_id` upsert；`feedback_store.py` 是本地演示实现；
 - **可观测性**：`observability.py` 写本地 JSONL 日志（request_id、检索 id、行数、grounded、耗时、错误），不记密钥；
-- **测试与 CI**：24 个 pytest 用例；GitHub Actions `.github/workflows/ci.yml`；API 测试用 FastAPI TestClient，不需要真实 LLM 或网络。
+- **测试与 CI**：v0.4 时 24 个 pytest 用例（v0.5 增至 30 个）；GitHub Actions `.github/workflows/ci.yml`；API 测试用 FastAPI TestClient，不需要真实 LLM 或网络。
 
 指标检索是**轻量、可解释的检索增强**：它只提供指标定义与边界提醒，不检索数据值；LLM 仍需生成 SQL，随后由程序执行、校验并核验回答数字。检索评测结果和局限见 [v0.4 发布说明](docs/v0.4_release_notes.md#指标检索同源手工回归集)。
 
+## v0.5 新增：Tool-calling Agent
+
+```text
+用户问题
+  ↓
+Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
+  ↓
+模型决定调用 run_sql（可多次）→ 读结果 → 再决定下一步
+  ├─ 若检索后想直接回答但尚未查数：强制/提醒先执行至少一条只读 SQL
+  └─ 工具预算：默认 6 步、最多 8 次工具调用
+  ↓
+最终答案 → 数字对照所有 SQL 结果表核验 → trace + timings + usage 返回
+```
+
+- `agent.py`：OpenAI tool calling 循环。工具为 `search_metric_guidance`（只返回口径卡）和 `run_sql`（复用 v0.4 的 SELECT/CTE 校验、只读连接、100 行上限）；
+- `POST /api/v1/agent/ask`：返回 `answer`、`trace`（每次工具调用及 SQL/行数/预览）、`retrieval`、`grounded`、`ungrounded_numbers`、`timings_ms`、`usage`；
+- `agent_app.py`：独立演示页，展示回答、执行轨迹、检索卡与数字核验；
+- 数字核验覆盖本次所有 SQL 结果表；若发现工具结果中没有的数字，会在 `grounded=false` + `ungrounded_numbers` 中标记（仅标记，不自动修改答案）；
+- 真实示例：`docs/agent_example_response.json`（“哪个小时的订单取消率最高？”：4 步模型、3 次工具调用、grounded=true）。
+
+示例问题：「帮我分析机场订单的时段、车型和取消率，找出一个最值得优化的方向。」一次真实运行中，Agent 自主做了 5 步、7 次工具调用（1 次检索 + 6 条 SQL），并返回基于结果的限制与试验方向。
+
 ## 已实现的功能
 
-- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
+- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
+- `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：Agent 演示页；
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈共 24 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop 共 30 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -73,6 +98,7 @@ streamlit run real_taxi\app.py --server.port 8502
 - Python 3.13、pandas 3.1.2
 - SQLite（Python 内置 `sqlite3`）
 - openai SDK（DeepSeek 的 OpenAI 兼容接口）
+- OpenAI Tool Calling / Function Calling（v0.5 Agent 工具循环）
 - python-dotenv
 - FastAPI 0.169、Pydantic 2.14、Uvicorn 0.58（OpenAPI/Swagger）
 - scikit-learn 1.10（TF-IDF + cosine 指标检索）
@@ -125,6 +151,19 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/feedback/stats'
 ```
 
 `/api/v1/ask` 返回 `request_id`、`type`、`answer`、`sql`、表格 `rows`、`retrieval`、`timings_ms`、`grounded`。`top_k=0` 可关闭检索增强（便于对照）。
+
+```powershell
+# Agent 演示页（可以和 app.py 同时开）
+streamlit run agent_app.py --server.port 8505
+
+# Agent API
+$a = Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/agent/ask `
+  -Method Post -ContentType 'application/json' `
+  -Body '{"question":"帮我分析机场订单的时段、车型和取消率，找出一个最值得优化的方向。","max_steps":6}'
+$a.answer; $a.trace | Select-Object step,tool,ok,row_count
+```
+
+`/api/v1/agent/ask` 额外返回 `trace`（工具调用、SQL、行数、预览）、`ungrounded_numbers` 和 `steps`。
 
 ### 命令行方式
 
@@ -265,6 +304,8 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.4 发布说明（接口、检索、反馈、测试与证据）](docs/v0.4_release_notes.md)
 - [v0.4 指标检索评测报告](docs/eval_retrieval_report.md)
 - [v0.4 新技术栈讲解提纲](docs/v0.4_stack_teaching.md)
+- [v0.5 发布说明（Tool-calling Agent）](docs/v0.5_release_notes.md)
+- [v0.5 Agent 技术讲解提纲](docs/v0.5_agent_teaching.md)
 
 ## 项目结构
 
@@ -278,11 +319,13 @@ taxi-data-ai-copilot/
 ├─ metric_retriever.py            # v0.4 TF-IDF 指标检索 + 边界规则 + 检索上下文
 ├─ knowledge/metric_cards.json    # v0.4 15 张指标口径卡（定义/SQL 规则/边界）
 ├─ pipeline.py                    # v0.4 检索→SQL→执行→回答→日志编排
+├─ agent.py                       # v0.5 Tool-calling Agent loop + trace + 数字核验
+├─ agent_app.py                   # v0.5 Agent 演示页（轨迹/检索卡/grounded）
 ├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
 ├─ observability.py               # v0.4 JSONL 请求日志
 ├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
-├─ tests/                          # v0.4 pytest 单元/接口测试（24 个）
+├─ tests/                          # pytest 单元/接口/Agent 测试（30 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -317,7 +360,10 @@ taxi-data-ai-copilot/
 │  ├─ eval_retrieval_v1.json
 │  ├─ eval_colloquial_v2_no_retrieval.json
 │  ├─ eval_colloquial_v2_rag_v04.json
-│  └─ v0.4_release_notes.md
+│  ├─ agent_example_response.json
+│  ├─ v0.4_release_notes.md
+│  ├─ v0.5_release_notes.md
+│  └─ v0.5_agent_teaching.md
 ├─ real_taxi/                      # 真实哈尔滨出租车试点（独立）
 │  ├─ app.py                       # 真实数据 Streamlit 页面
 │  ├─ assistant.py                 # 真实数据问答
@@ -338,7 +384,8 @@ taxi-data-ai-copilot/
 
 ## 已知限制与下一步
 
-- 仅支持单表、模拟数据；v0.4 有 TF-IDF 指标检索，但不是 embedding/vector DB，也没有 Agent/多智能体；
+- 仅支持单表、模拟数据；v0.5 有 TF-IDF 指标检索 + 单会话 Tool-calling Agent，但不是 embedding/vector DB、多智能体或 MCP；
+- Agent 默认 6 步/8 次工具调用；模型偶尔会少于预期地调用工具，已有“必须检索+至少一条只读 SQL”的提醒/强制兜底；数字核验只标记未在 SQL 结果中出现的数字，不会自动改写答案；
 - 检索评测是 19 条同源手工回归集，不是独立基准；主指标 Top-1 16/19，Top-3 19/19；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
 - v0.2 提示词更长，token 成本比 v0.1 高约 83%；已完成 1 位参与者（P1）的预试，仍需更多参与者；
