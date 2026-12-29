@@ -1,18 +1,19 @@
-# 赵健伯｜AI 应用 · 数据产品 · 运营分析作品集
+# 赵健伯｜AI 应用 / Agent 开发 · AI 产品作品集
 
 东北农业大学（211）· 数据科学与大数据技术 · 2027 届本科  
-意向：AI 应用开发 / Agent 开发 / AI 产品 / 数据运营实习（广州 / 深圳，可立即到岗）  
-更新：2026-12-30（v0.7）
+意向：AI 应用开发 / Agent 开发 / AI 产品 / AI 评测实习（广州 / 深圳，可立即到岗）  
+更新：2026-12-30（v0.7 最新版 · Agent 开发 / AI 产品双方向）
 
-> **30 秒概览**：独立完成一个面向网约车运营的 AI 数据分析工作台——把口语化问题转成只读 SQL，能多轮追问、给出带依据的结论，并用自建评测和 pytest 做回归。产品层做了 42 题场景问题库与动态追问、运营总览/异常雷达、自动图表、一键运营简报、What-if 情景试算和对比；项目从 PRD、指标口径、SOP、用户预试、应用内匿名测评到实现、评测完整走通；全部使用模拟数据，是个人项目，不是公司上线产品。
+> **30 秒概览**：独立完成一个面向网约车运营的 AI 数据分析 Agent 产品——把口语化问题转成只读 SQL，能多轮追问、给出带依据的结论，并用自建评测和 pytest 做回归。既是可测试、可部署的 Agent 系统（LangGraph + Hybrid RAG + 102 tests + Docker），也完整走过 0→1 产品过程（PRD、42 题场景库、6 视图、用户预试、应用内匿名测评、评测驱动迭代）；全部使用模拟数据，是个人项目，不是公司上线产品。
 
-## 三个方向，分别看什么
+## 两个岗位方向，分别看什么
 
 | 方向 | 这个项目最能证明什么 | 先看证据 |
 |---|---|---|
 | **开发 / Agent** | 能独立把 Agent 做成可测试、可部署的系统：LangGraph + Tool Calling、Hybrid RAG、claim 审计、API 契约、`/ready`、102 个 pytest、Docker v0.7 healthy | [评测](docs/eval_agent_report_v07.md)、[RAG](docs/v0.7_rag_claim_audit.md)、[工程](docs/v0.7_engineering_delivery.md) |
 | **AI 产品** | 从“不会 SQL、怕黑盒”定义 0→1 产品；42 题场景库、6 视图工作台、用户预试→应用内匿名测评、badcase/检索评测驱动迭代 | [工作台说明](docs/v0.7_workbench_release_notes.md)、[用户测评](docs/user_test_inapp_v0.7.md)、[评测迭代](docs/eval_agent_v07_iteration.md) |
-| **数据运营** | 能把运营问题拆成指标口径 + 诊断 SOP + 统计不确定性：异常雷达、Wilson 区间、What-if bootstrap、可验证试验方向 | [统计严谨性](docs/v0.7_statistics.md)、[问题库](docs/question_library.md)、[RAG/Claim](docs/v0.7_rag_claim_audit.md) |
+
+**共同加分项：AI 评测 / 统计严谨性**——50-case 自动初筛、Hybrid 检索评测、claim 审计、Wilson 区间与 What-if bootstrap，开发/产品两个方向都可讲；[统计严谨性](docs/v0.7_statistics.md)、[问题库](docs/question_library.md)。
 
 ## 项目成果
 
