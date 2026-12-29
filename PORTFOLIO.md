@@ -1,0 +1,56 @@
+# 赵健伯｜AI 应用 / Agent 开发作品集
+
+东北农业大学（211）· 数据科学与大数据技术 · 2027 届本科  
+意向：AI 应用开发 / Agent 开发 / AI 评测 / 数据运营实习（广州 / 深圳，可立即到岗）
+
+> **30 秒概览**：独立完成一个面向网约车运营的 AI 数据分析 Agent——把口语化问题转成只读 SQL，能多轮追问、给出带依据的结论，并用自建评测和 pytest 做回归。项目从 PRD、指标口径、SOP、用户预试到实现、评测完整走通；全部使用模拟数据，是个人项目，不是公司上线产品。
+
+## 项目成果
+
+| 维度 | 结果 |
+|---|---|
+| Agent 轨迹评测 | 自建 7 个 case / 8 个 run，**7/7** 通过；有数据运行 grounded 1.0；平均 3.88 步、2.88 次工具调用、6.86 s |
+| SOP 检索评测 | 12 条同源手工查询：BGE dense Top-1 **12/12**，TF-IDF Top-1 6/12；Top-3 均为 12/12 |
+| 测试与 CI | **52 个 pytest** 用例通过；GitHub Actions 自动运行 |
+| 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
+| 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
+
+## 技术链路
+
+```mermaid
+flowchart LR
+    Q[口语化问题] --> M[SQLite 3 轮记忆]
+    M --> K[15 张指标卡 + 5 篇 SOP / BGE + FAISS]
+    K --> A[LangGraph 五节点 · Tool-calling Agent]
+    A -->|只读 SQL · 6 步 / 8 次工具预算| D[(SQLite 模拟订单 5,000 条)]
+    D --> A
+    A --> V[数字核验 + 引用编号核对]
+    V --> P[带依据的回答 / 会话持久化]
+```
+
+**核心技术点**：LangGraph；DeepSeek Tool Calling；BGE/FAISS 向量 RAG；SQLite 多轮记忆；FastAPI/SSE；MCP；Docker Compose；pytest。
+
+## 证据导航
+
+- [PRD v0.1](docs/PRD_v0.1.md)：用户问题、产品边界、指标与验收
+- [P1 首轮用户预试](docs/user_test_p1_review.md)：12 条记录，暴露“晚上几点”过度澄清
+- [Q1 v0.3 用户预试报告](docs/user_test_v3_report.md)：12 条记录，暴露“最近”“提升收入”该答未答并修复
+- [Agent 轨迹评测报告](docs/eval_agent_report.md)：7 个 case / 8 个 run，7/7
+- [SOP 检索评测报告](docs/eval_knowledge_report.md)：BGE vs TF-IDF，12 条同源手工查询
+- [v0.6 发布说明](docs/v0.6_release_notes.md)：功能、指标、限制与迭代记录
+- [OpenAPI 接口说明](docs/openapi_v0.6.json)
+- [技术讲解提纲](docs/v0.6_agent_teaching.md)
+- [项目 README](README.md)：架构、启动方式、复现步骤
+
+## 怎么读这些数字（边界）
+
+- **模拟数据**：5,000 条 × 14 字段的模拟订单，不代表任何真实城市、平台或企业。
+- **自建小样本**：7 个 Agent case、12 条检索查询、2 位用户预试，都是作者自己构建的小样本，不是独立 benchmark，不能外推为泛化准确率或完整用户研究。
+- **自动初筛**：轨迹评测通过规则关键词与结构判定，仍需要人工抽检语义；grounded 只核对数字是否有 SQL/口径依据，不代表因果合理。
+- **无公网部署**：当前是本地可运行项目；Docker Compose 已在本机实测 build / up，api 与 ui 均为 healthy。
+
+## 作者说明
+
+从问题定义、指标卡/SOP、PRD、用户预试，到 LangGraph 编排、RAG、Memory、评测和测试，均由本人独立完成。项目不是公司项目，也没有把“模拟数据”包装成真实业务数据；所有结果均可按仓库文档复跑或人工核对。
+
+> 联系方式见简历。建议先看 [项目 README](README.md) 和 [v0.6 发布说明](docs/v0.6_release_notes.md)；3 分钟演示视频将在补录后加入本页。
