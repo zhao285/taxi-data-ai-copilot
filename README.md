@@ -1,4 +1,4 @@
-# 网约车运营数据 AI 分析助手（v0.6，模拟数据）
+# 网约车运营数据 AI 分析助手（v0.7，模拟数据）
 
 > **招聘方看这里：[一页作品集 PORTFOLIO.md](PORTFOLIO.md)**（30 秒概览、结果指标、PRD、用户预试与评测证据导航）。
 
@@ -11,6 +11,8 @@
 > **v0.5 新增（2026-12-28）**：OpenAI Tool Calling 多步 Agent（强制指标检索 → 自主 `run_sql` → 观察 → 最终回答 + trace）、`POST /api/v1/agent/ask`、独立 `agent_app.py` 演示页；全量 SQL 结果表的数字核验；30 个 pytest 用例。详见 [v0.5 发布说明](docs/v0.5_release_notes.md)。
 >
 > **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
+>
+> **v0.7 第一步新增（2026-12-29）**：**42 个场景问题 / 8 个分类**的左侧问题库、随机来一题、回答后 3 个动态追问；新增 6 个测试（pytest **58 个**）。详见 [v0.7 发布说明](docs/v0.7_release_notes.md) 和 [完整问题清单](docs/question_library.md)。
 
 ## 项目简介
 
@@ -23,7 +25,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：本地可跑的 v0.6 应用（LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 已在本机实际 build + compose up，API（8000）与 UI（8505）均 healthy。**
+**当前阶段：本地可跑的 v0.7 应用（场景问题库 + 动态追问 + LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 已在本机实际 build + compose up，API（8000）与 UI（8505）均 healthy。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -82,6 +84,17 @@ persist（回答写回 SQLite 会话记忆）
 
 完整的产品价值、指标与限制：[v0.6 发布说明](docs/v0.6_release_notes.md)；技术讲解：[v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)。
 
+## v0.7 第一步新增：场景问题库 + 动态追问
+
+只改交互层，不改 LangGraph / RAG / SQL / memory 主链路：
+
+- **场景问题库**（`question_library.py`）：8 个场景、42 个问题——运营总览、时段与趋势、区域与车型、天气与路况、司机与供给、经营诊断、多轮与对比、边界与安全。左侧栏先选场景，再点问题；每次只显示当前场景的 4–6 个，避免堆 42 个按钮。
+- **🎲 随机来一题**：从全部问题里随机抽一个。
+- **动态追问**：每次回答后显示 3 个可点击的下一个问题。规则结合“当前问题 + 回答中出现的实体”（如机场、雪天、最近7天），点击后沿用同一 `session_id` 继续多轮；不是固定 4 条示例，也没有额外 LLM 调用。
+- **边界场景也入库**：昨天/真实市场等超范围问题、写操作诱导、不可承诺建议，用来演示 Agent 什么时候应该拒答/澄清。
+
+完整清单见 [docs/question_library.md](docs/question_library.md)，设计、验证与边界见 [v0.7 发布说明](docs/v0.7_release_notes.md)。
+
 ## v0.5 新增：Tool-calling Agent
 
 ```text
@@ -108,19 +121,19 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 
 - `api.py`：`/health`、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/agent/stream`、`/api/v1/agent/workflow`、`/api/v1/knowledge/search`、`/api/v1/sessions/{id}`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
 - `graph_workflow.py`：v0.6 LangGraph 五节点编排；`session_store.py`：SQLite 多轮记忆；`vector_rag.py`：BGE + FAISS 向量 SOP 检索、citation；`knowledge/playbooks/`：5 篇 SOP；
-- `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：可连续追问的 Streamlit 演示页；
+- `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：带 42 题场景问题库、动态追问的 Streamlit 演示页；
 - `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付；`eval_agent.py` / `eval_knowledge.py`：轨迹与检索评测；
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分共 52 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问共 58 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
 - 调用 OpenAI 兼容的大模型 API，把中文问题转为 SQL；
 - SQL 安全校验 + 只读连接 + 最多返回 100 行；
 - 口语化提示词 v0.2：支持同义表达、默认统计口径、多步比较，以及信息不足/超出范围时的 `CLARIFY` 回复；
-- Streamlit 页面：示例问题、自然语言输入、展示模型 SQL、表格、单值指标卡、多类别柱状图、澄清提示、数据字典展开查看；
+- Streamlit 页面：**42 题场景问题库 + 随机来一题 + 回答后 3 个动态追问**，也支持自然语言输入；展示模型 SQL、表格、单值指标卡、多类别柱状图、澄清提示、数据字典展开查看；
 - v0.3 回答层：查询后追加一次 LLM 解读，默认直接给结论；数字自动检查是否出现在查询结果中；SQL/表格收进“查看依据”；
 - 12 条 Text-to-SQL 评测：自动初筛 12/12 通过，且人工检查生成 SQL 语义正确。
 - 19 条口语化评测：可直接回答题 15/15 通过，应澄清题 4/4 输出澄清；v0.1 基线总任务成功 15/19，v0.2 为 19/19。
@@ -408,6 +421,8 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.6 Agent 轨迹评测报告](docs/eval_agent_report.md)
 - [v0.6 SOP 检索评测报告](docs/eval_knowledge_report.md)
 - [v0.6 LangGraph 流程图](docs/agent_workflow.mmd)
+- [v0.7 第一步发布说明：场景问题库 + 动态追问](docs/v0.7_release_notes.md)
+- [v0.7 完整问题清单（42 题 / 8 个场景）](docs/question_library.md)
 
 ## 项目结构
 
@@ -429,14 +444,15 @@ taxi-data-ai-copilot/
 ├─ knowledge/playbooks/           # v0.6 5 篇运营 SOP（18 个 chunks）
 ├─ mcp_server.py                  # v0.6 MCP server（3 tools, stdio）
 ├─ Dockerfile / docker-compose.yml# v0.6 容器化（本机实测 api/ui healthy）
-├─ agent_app.py                   # v0.6 可连续追问的 Agent 演示页（记忆/引用/轨迹）
+├─ agent_app.py                   # v0.7 可连续追问的 Agent 演示页（问题库/动态追问/记忆/引用/轨迹）
+├─ question_library.py            # v0.7 42 题场景问题库 + 动态追问规则
 ├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
 ├─ observability.py               # v0.4 JSONL 请求日志
 ├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
 ├─ eval_agent.py / eval_agent_cases.json       # v0.6 Agent 轨迹评测
 ├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
-├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP 测试（52 个）
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库 测试（58 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -477,6 +493,8 @@ taxi-data-ai-copilot/
 │  ├─ v0.5_agent_teaching.md
 │  ├─ v0.6_release_notes.md
 │  ├─ v0.6_agent_teaching.md
+│  ├─ v0.7_release_notes.md
+│  ├─ question_library.md
 │  ├─ eval_agent_report.md / eval_agent_v06.json
 │  ├─ eval_knowledge_report.md / eval_knowledge_v06.json
 │  ├─ agent_workflow.mmd

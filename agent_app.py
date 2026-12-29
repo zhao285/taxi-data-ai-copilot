@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
+import random
 import uuid
 
 import streamlit as st
 
 from graph_workflow import run_workflow
+from question_library import QUESTION_COUNT, QUESTION_GROUPS, all_questions, get_group, suggest_followups
 from session_store import get_session_turns
 
 
-st.set_page_config(page_title="网约车运营分析 Agent v0.6", layout="wide")
-
-EXAMPLES = [
-    "帮我分析机场订单的时段、车型和取消率，找出一个最值得优化的方向。",
-    "机场订单的取消率是多少？",
-    "下雪天取消率是多少？",
-    "昨天哪个时段订单最多？",
-]
+st.set_page_config(page_title="网约车运营分析 Agent v0.7", layout="wide")
 
 
 def _new_session() -> None:
@@ -108,6 +103,22 @@ def _render_meta(result: dict) -> None:
     )
 
 
+def _render_followups(followups: list[str], message_index: int) -> None:
+    """Render clickable next-question chips under an assistant message."""
+    if not followups:
+        return
+    st.caption("继续追问")
+    columns = st.columns(min(3, len(followups)))
+    for index, suggestion in enumerate(followups):
+        if columns[index % len(columns)].button(
+            suggestion,
+            key=f"followup_{message_index}_{index}",
+            width="stretch",
+        ):
+            st.session_state["pending_question"] = suggestion
+            st.rerun()
+
+
 def _handle_question(question: str) -> None:
     question = question.strip()
     if not question:
@@ -155,13 +166,16 @@ def _handle_question(question: str) -> None:
             )
         _render_meta(result)
 
+        followups = suggest_followups(question, result) if result.get("answer") else []
         st.session_state["agent_messages"].append(
             {
                 "role": "assistant",
                 "content": result.get("answer") or result.get("error") or "没有返回最终回答。",
                 "meta": result,
+                "followups": followups,
             }
         )
+        _render_followups(followups, len(st.session_state["agent_messages"]) - 1)
 
 
 with st.sidebar:
@@ -178,13 +192,30 @@ with st.sidebar:
     except Exception:
         pass
     st.divider()
-    st.markdown("### 示例问题")
-    for index, example in enumerate(EXAMPLES):
-        if st.button(example, width="stretch", key=f"agent_example_{index}"):
-            st.session_state["pending_question"] = example
+    st.markdown("### 场景问题库")
+    st.caption(f"{len(QUESTION_GROUPS)} 个场景 · {QUESTION_COUNT} 个问题，点一个直接问")
+    group_keys = [group.key for group in QUESTION_GROUPS]
+    group_titles = {
+        group.key: f"{group.icon} {group.title}（{len(group.questions)}）"
+        for group in QUESTION_GROUPS
+    }
+    selected_key = st.selectbox(
+        "场景分类",
+        options=group_keys,
+        format_func=group_titles.__getitem__,
+        key="question_group_key",
+    )
+    group = get_group(selected_key)
+    st.caption(group.description)
+    for index, question in enumerate(group.questions):
+        if st.button(question, width="stretch", key=f"library_{group.key}_{index}"):
+            st.session_state["pending_question"] = question
             st.rerun()
+    if st.button("🎲 随机来一题", width="stretch", key="random_question"):
+        st.session_state["pending_question"] = random.choice(all_questions())
+        st.rerun()
     st.divider()
-    st.caption("v0.6：LangGraph 工作流 + 向量 SOP 知识库 + 指标卡检索 + 只读 SQL + 多轮记忆 + SSE API + MCP。")
+    st.caption(f"v0.7：{QUESTION_COUNT} 个场景问题 + 动态追问；LangGraph 工作流 + 向量 SOP 知识库 + 指标卡检索 + 只读 SQL + 多轮记忆。")
     st.caption("数据为模拟数据，不代表真实城市或平台。")
 
 
@@ -196,11 +227,12 @@ st.caption(
 
 if not st.session_state.get("agent_messages"):
     st.info(
-        "这是一个可以连续追问的运营分析 Agent。先问一个指标，再试一句“那快车呢？”——"
-        "它会读取上一轮记忆，重新查数，而不是复用旧数字。"
+        f"这是一个可以连续追问的运营分析 Agent。左侧有 {QUESTION_COUNT} 个场景问题："
+        "选一个分类，点问题就能直接问；每次回答下面还会出现 3 个继续追问的建议。"
+        "也可以直接输入自己的问题，或试一句“那快车呢？”"
     )
 
-for message in st.session_state.get("agent_messages", []):
+for message_index, message in enumerate(st.session_state.get("agent_messages", [])):
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         if message["role"] == "assistant" and message.get("meta"):
@@ -212,6 +244,7 @@ for message in st.session_state.get("agent_messages", []):
                     + " 未在工具结果/检索口径中出现。"
                 )
             _render_meta(meta)
+            _render_followups(message.get("followups") or [], message_index)
 
 pending = st.session_state.pop("pending_question", None)
 typed = st.chat_input("继续追问，例如：那快车呢？")
