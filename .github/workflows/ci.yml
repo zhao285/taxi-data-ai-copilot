@@ -26,3 +26,7 @@ jobs:
         env:
           TAXI_KB_EMBED_BACKEND: lexical
         run: pytest -q
+      - name: Offline release smoke check
+        env:
+          TAXI_KB_EMBED_BACKEND: lexical
+        run: python smoke_check.py

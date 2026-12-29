@@ -1,4 +1,4 @@
-"""FastAPI service exposing the v0.6 taxi analytics assistant + Agent.
+"""FastAPI service exposing the v0.7 taxi analytics assistant + Agent.
 
 Run:
     uvicorn api:app --reload --port 8000
@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sqlite3
+from contextlib import closing
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
+import analytics
 from api_models import (
     AskRequest,
     AskResponse,
@@ -37,12 +40,12 @@ from session_store import get_session_turns
 from vector_rag import index_info, search_knowledge
 
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 app = FastAPI(
     title="网约车运营数据 AI 分析助手 API",
     description=(
         "口语化问题 -> 指标卡检索 -> SQL -> 只读执行 -> 回答 -> 反馈。"
-        "v0.6：LangGraph 工作流 + Tool-calling Agent（RAG / 向量知识库 / 多轮记忆 / SSE）。"
+        "v0.7：LangGraph 工作流 + Tool-calling Agent（Hybrid RAG / Claim 审计 / 多轮记忆 / SSE）。"
         "全部数据为模拟数据；接口用于学习与作品集演示。"
     ),
     version=VERSION,
@@ -59,8 +62,61 @@ def health() -> dict[str, Any]:
         "status": "ok",
         "service": "taxi-data-ai-copilot",
         "version": VERSION,
-        "features": ["langgraph", "agent", "vector_rag", "memory", "sse", "mcp", "docker"],
+        "features": [
+            "langgraph",
+            "agent",
+            "vector_rag",
+            "hybrid_rag",
+            "reranker",
+            "claim_audit",
+            "citation_repair",
+            "statistics",
+            "memory",
+            "sse",
+            "mcp",
+            "docker",
+        ],
     }
+
+
+@app.get("/ready")
+def ready() -> JSONResponse:
+    """Readiness probe: database and SOP index must be usable.
+
+    Kept separate from ``/health`` (liveness): a container can be running but
+    not ready when data has not been generated yet.
+    """
+    checks: dict[str, Any] = {}
+    db_path = analytics.DB_FILE
+    try:
+        with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as conn:
+            rows = int(conn.execute("SELECT COUNT(*) FROM rides").fetchone()[0])
+        checks["database"] = {"ok": rows > 0, "rows": rows, "path": str(db_path)}
+    except Exception as exc:
+        checks["database"] = {"ok": False, "error": type(exc).__name__, "path": str(db_path)}
+
+    try:
+        info = index_info()
+        checks["knowledge_index"] = {
+            "ok": int(info.get("chunks", 0)) > 0,
+            "chunks": info.get("chunks", 0),
+            "docs": info.get("docs", 0),
+            "backend": info.get("active_backend"),
+            "reranker_cached": info.get("reranker_cached", False),
+        }
+    except Exception as exc:
+        checks["knowledge_index"] = {"ok": False, "error": type(exc).__name__}
+
+    is_ready = all(bool(check.get("ok")) for check in checks.values())
+    return JSONResponse(
+        status_code=200 if is_ready else 503,
+        content={
+            "status": "ready" if is_ready else "not_ready",
+            "service": "taxi-data-ai-copilot",
+            "version": VERSION,
+            "checks": checks,
+        },
+    )
 
 
 @app.post("/api/v1/ask", response_model=AskResponse)

@@ -12,7 +12,7 @@
 >
 > **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
 >
-> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；**50 条 Agent 分类评测 + 失败类型 + 派生数字 grounding 修复 + 最后一步强制收尾 + Wilson 区间 / What-if bootstrap + Hybrid RAG/reranker/Claim 级核验与引用修复**；当前 pytest **94 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md)、[50-case Agent 评测报告](docs/eval_agent_report_v07.md)、[统计严谨性说明](docs/v0.7_statistics.md)、[RAG 与 Claim 核验](docs/v0.7_rag_claim_audit.md) 和 [完整问题清单](docs/question_library.md)。
+> **v0.7 新增（2026-12-29～30）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；**50 条 Agent 分类评测 + 失败类型 + 派生数字 grounding 修复 + 最后一步强制收尾 + Wilson 区间 / What-if bootstrap + Hybrid RAG/reranker/Claim 级核验与引用修复**；**工程可靠性：API v0.7.0 契约 + `/ready` + 离线 smoke_check + CI 冒烟 + OpenAPI v0.7 + 故障矩阵/回滚清单**；当前 pytest **102 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md)、[50-case Agent 评测报告](docs/eval_agent_report_v07.md)、[统计严谨性说明](docs/v0.7_statistics.md)、[RAG 与 Claim 核验](docs/v0.7_rag_claim_audit.md)、[工程可靠性与交付](docs/v0.7_engineering_delivery.md)、[v0.7 面试稿](docs/interview_project_story_v07.md) 和 [完整问题清单](docs/question_library.md)。
 
 ## 项目简介
 
@@ -25,7 +25,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。另支持 `?test=1` 应用内用户测评与 `?admin=1` 管理员后台；公共链接通过临时隧道（NPort）暴露。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；不是生产级部署。Docker 原先的 v0.6 构建与 compose up 已验证；v0.7 新增 UI 代码需要重建镜像后生效。**
+**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + Hybrid BGE/FAISS + TF-IDF SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。另支持 `?test=1` 应用内用户测评与 `?admin=1` 管理员后台；公共链接通过临时隧道（NPort）暴露。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；不是生产级部署。API 已对齐 v0.7.0 契约、`/ready`、离线 smoke 与 OpenAPI v0.7。Docker 的 v0.6 构建与 compose up 曾实测；v0.7 本轮未重新 build（本机 Docker daemon 不可用），需在有 Docker 的机器上重建复核。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -126,7 +126,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 ```
 
 - `agent.py`：OpenAI tool calling 循环。工具为 `search_metric_guidance`（只返回口径卡）和 `run_sql`（复用 v0.4 的 SELECT/CTE 校验、只读连接、100 行上限）；
-- `POST /api/v1/agent/ask`：返回 `answer`、`trace`（每次工具调用及 SQL/行数/预览）、`retrieval`、`grounded`、`ungrounded_numbers`、`timings_ms`、`usage`；
+- `POST /api/v1/agent/ask`：返回 `answer`、`trace`（每次工具调用及 SQL/行数/预览）、`retrieval`、`grounded`、`ungrounded_numbers`、`timings_ms`、`usage`，v0.7 增加 `claim_audit`（句级数字/引用审计）、`citation_repair`（引用修复是否触发/采纳）和 `knowledge_backend`；
 - `agent_app.py`：独立演示页，展示回答、执行轨迹、检索卡与数字核验；
 - 数字核验覆盖本次所有 SQL 结果表；若发现工具结果中没有的数字，会在 `grounded=false` + `ungrounded_numbers` 中标记（仅标记，不自动修改答案）；
 - 真实示例：`docs/agent_example_response.json`（“哪个小时的订单取消率最高？”：4 步模型、3 次工具调用、grounded=true）。
@@ -135,14 +135,14 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 
 ## 已实现的功能
 
-- `api.py`：`/health`、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/agent/stream`、`/api/v1/agent/workflow`、`/api/v1/knowledge/search`、`/api/v1/sessions/{id}`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；
-- `graph_workflow.py`：v0.6 LangGraph 五节点编排；`session_store.py`：SQLite 多轮记忆；`vector_rag.py`：BGE + FAISS 向量 SOP 检索、citation；`knowledge/playbooks/`：5 篇 SOP；
+- `api.py`：`/health`（liveness）、`/ready`（就绪：SQLite 行数 + SOP chunks）、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/agent/stream`、`/api/v1/agent/workflow`、`/api/v1/knowledge/search`、`/api/v1/sessions/{id}`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；v0.7 响应模型暴露 claim 审计、引用修复与 hybrid rerank 元数据；
+- `graph_workflow.py`：v0.6 LangGraph 五节点编排；`session_store.py`：SQLite 多轮记忆；`vector_rag.py`：BGE dense + char TF-IDF → RRF → feature rerank（可选 BGE cross-encoder）SOP 检索、citation；`knowledge/playbooks/`：5 篇 SOP；
 - `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：带 42 题场景问题库、动态追问的 Streamlit 演示页；
-- `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付；`eval_agent.py` / `eval_knowledge.py`：轨迹与检索评测；
+- `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付（v0.7 镜像本轮未重建）；`eval_agent.py` / `eval_rag_v07.py`：轨迹与检索评测；`smoke_check.py`：不调用 LLM 的离线发布冒烟；
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量/混合 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储、50-case 评测集/失败分类/派生数字 grounded/最后一步收尾、Wilson 区间/bootstrap、claim 级核验与引用修复共 94 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量/混合 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储、50-case 评测集/失败分类/派生数字 grounded/最后一步收尾、Wilson 区间/bootstrap、claim 级核验与引用修复、API 契约/就绪检查/降级/冒烟共 102 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -439,6 +439,9 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.7 评测迭代记录：从 39/50 到 50/50 修了哪些真问题](docs/eval_agent_v07_iteration.md)
 - [v0.7 统计严谨性：Wilson 区间、What-if bootstrap、样本量护栏](docs/v0.7_statistics.md)
 - [v0.7 RAG 与 Claim 级核验：Hybrid / reranker / 句级审计](docs/v0.7_rag_claim_audit.md)
+- [v0.7 工程可靠性与交付：API 契约 / 就绪探针 / 冒烟 / 故障矩阵](docs/v0.7_engineering_delivery.md)
+- [v0.7 面试讲解稿：30 秒 / 2 分钟 / 高频追问](docs/interview_project_story_v07.md)
+- [v0.7 OpenAPI 快照](docs/openapi_v0.7.json)
 - [v0.7 SOP 检索评测报告](docs/eval_rag_report_v07.md)（Dense vs Lexical vs Hybrid vs Cross-encoder）
 - [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)（10 条真实回答、124 条 claim；未标引用建议句 17/34 → 1/31）
 - [v0.6 SOP 检索评测报告](docs/eval_knowledge_report.md)
@@ -491,7 +494,8 @@ taxi-data-ai-copilot/
 ├─ eval_rag_v07.py / eval_rag_chunk_cases.json # v0.7 SOP 检索 Dense/Lexical/Hybrid/Rerank
 ├─ eval_claim_audit.py             # v0.7 claim 级核验（10 条真实回答）
 ├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
-├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试/50-case 评测/统计/claim 核验 测试（94 个）
+├─ smoke_check.py                 # v0.7 离线发布冒烟：产物/健康/就绪/检索/契约（不调用 LLM）
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试/50-case 评测/统计/claim 核验/可靠性 测试（102 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -540,12 +544,15 @@ taxi-data-ai-copilot/
 │  ├─ eval_rag_report_v07.md / eval_rag_v07.json
 │  ├─ eval_claim_audit_report_v07.md / eval_claim_audit_v07.json
 │  ├─ v0.7_rag_claim_audit.md
+│  ├─ v0.7_engineering_delivery.md
+│  ├─ interview_project_story_v07.md
 │  ├─ eval_agent_v07_iteration.md
 │  ├─ v0.7_statistics.md
 │  ├─ eval_agent_v07_baseline.json / eval_agent_report_v07_baseline.md
 │  ├─ eval_knowledge_report.md / eval_knowledge_v06.json
 │  ├─ agent_workflow.mmd
 │  ├─ openapi_v0.6.json
+│  ├─ openapi_v0.7.json
 │  └─ openapi_v0.5.json
 ├─ real_taxi/                      # 真实哈尔滨出租车试点（独立）
 │  ├─ app.py                       # 真实数据 Streamlit 页面
@@ -567,15 +574,15 @@ taxi-data-ai-copilot/
 
 ## 已知限制与下一步
 
-- 仅支持单表、模拟数据；v0.6 有 TF-IDF 指标卡 + BGE/FAISS SOP 向量检索 + 单 Agent，不是多智能体、向量数据库服务或生产级 MCP 平台；v0.7 工作台是本地 Streamlit 单机应用，不是生产系统；
+- 仅支持单表、模拟数据；v0.7 有指标卡检索 + Hybrid（BGE/FAISS + TF-IDF + feature rerank）+ 单 Agent + 句级 claim 审计，不是多智能体、向量数据库服务或生产级 MCP 平台；v0.7 工作台是本地 Streamlit 单机应用，不是生产系统；
 - 多轮记忆保存在本地 SQLite（最近 3 轮）；没有跨设备同步/用户画像/长期知识沉淀；SSE 是步骤级事件，不是 token 级流；
-- Docker 已在本机实测 build/up，api/ui 均 healthy；默认使用 `docker.1ms.run` 基础镜像、清华 apt 与 pip 源（Docker Hub 直连在此网络超时）；BGE 模型已在构建阶段预热成功，换机器若无模型缓存会自动用 lexical fallback；
+- Docker v0.6 曾在本机实测 build/up，api/ui 均 healthy；v0.7 本轮没有重新 build（本机 Docker daemon 不可用），要在有 Docker 的机器上重建后复核；默认使用 `docker.1ms.run` 基础镜像、清华 apt 与 pip 源（Docker Hub 直连在此网络超时）；BGE 模型已在构建阶段预热成功，换机器若无模型缓存会自动用 lexical fallback；
 - Agent 默认 6 步/8 次工具调用；模型偶尔会少于预期地调用工具，已有“必须检索+至少一条只读 SQL”的提醒/强制兜底；数字核验只标记未在 SQL 结果中出现的数字，不会自动改写答案；
-- 检索评测是 19 条同源手工回归集，不是独立基准；主指标 Top-1 16/19，Top-3 19/19；
+- 指标卡检索是 19 条同源手工回归集（不是独立基准；v0.4 快照 Top-1 16/19、Top-3 19/19）；SOP 检索是 12 条文档级 + 18 条 chunk 级同源回归集（hybrid chunk Top-1 18/18，但权重是在该集校准的）；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
-- v0.2 提示词更长，token 成本比 v0.1 高约 83%；可追溯用户预试仍只有 P1 12 条 + Q1 12 条（2 位匿名参与者，24 条记录），不是完整用户研究；v0.7 的测试方案/招募文案/问卷/记录表已准备好，**尚未开始新一批用户测试**；
-- 还没有公网部署、鉴权、限流与用户权限；feedback 为本地 SQLite 演示，不是生产级监控；
-- 下一步：把带 `?test=1` 的应用内测评链接发给 6–8 位用户；测试结果写入 `data/user_test_v0.7.db` 后，用 `?admin=1` 后台查看。之后再决定产品改进与 token 级流式/公网部署等更大改动。
+- 可追溯历史预试仍只有 P1 12 条 + Q1 12 条（2 位匿名参与者，24 条记录），不是完整用户研究；v0.7 应用内匿名测评进行中（截至 2026-12-30 约 8 人开始 / 4 人提交，样本仍小）；
+- 只有临时 NPort 公网链接，不是生产部署；API 只绑本机，没有鉴权、限流、租户权限与 HA；feedback/请求日志为本地文件，不是生产监控；
+- 下一步：继续收集 v0.7 应用内测评（`?test=1` / `?admin=1`），在有 Docker 的机器上重建 v0.7 镜像并复核 `/ready`，对 8 条弱引用做语义/人工抽检，再考虑 token 级流式或生产部署。
 
 ## 声明
 

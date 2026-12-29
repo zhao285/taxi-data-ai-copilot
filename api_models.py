@@ -1,4 +1,4 @@
-"""Pydantic request/response schemas for the v0.6 FastAPI service."""
+"""Pydantic request/response schemas for the v0.7 FastAPI service."""
 
 from __future__ import annotations
 
@@ -104,6 +104,14 @@ class KnowledgeHit(BaseModel):
     title: str
     heading: str
     text: str
+    dense_score: float | None = None
+    lexical_score: float | None = None
+    dense_rank: int | None = None
+    lexical_rank: int | None = None
+    rrf_score: float | None = None
+    rerank_score: float | None = None
+    feature_score: float | None = None
+    rerank_backend: str | None = None
 
 
 class KnowledgeSearchResponse(BaseModel):
@@ -147,6 +155,30 @@ class AgentAskRequest(BaseModel):
         return value
 
 
+class ClaimAudit(BaseModel):
+    claim_count: int = 0
+    numeric_claims: int = 0
+    numeric_claims_supported: int = 0
+    numeric_support_rate: float | None = None
+    ungrounded_numeric_claims: list[dict[str, Any]] = Field(default_factory=list)
+    cited_claims: int = 0
+    invalid_citation_claims: int = 0
+    weak_citation_claims: int = 0
+    mean_citation_overlap: float | None = None
+    recommendation_claims: int = 0
+    uncited_recommendations: int = 0
+    supported_claims: int = 0
+    weak_citation_threshold: float = 0.08
+    claims: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class CitationRepair(BaseModel):
+    attempted: bool = False
+    accepted: bool = False
+    before_uncited: int | None = None
+    after_uncited: int | None = None
+
+
 class AgentAskResponse(BaseModel):
     request_id: str
     answer: str | None = None
@@ -166,6 +198,8 @@ class AgentAskResponse(BaseModel):
     knowledge_backend: str | None = None
     citations_used: list[str] = Field(default_factory=list)
     invalid_citations: list[str] = Field(default_factory=list)
+    claim_audit: ClaimAudit | None = None
+    citation_repair: CitationRepair | None = None
     workflow_trace: list[str] = Field(default_factory=list)
     engine: str = "langgraph"
 

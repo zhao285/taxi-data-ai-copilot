@@ -658,6 +658,11 @@ def run_agent(
                 "knowledge_ids": [hit.get("chunk_id") for hit in (knowledge_hits or [])],
                 "citations_used": citations_used,
                 "citation_repair": repair_meta,
+                "claim_audit_summary": {
+                    key: value
+                    for key, value in claim_audit.items()
+                    if key not in {"claims", "ungrounded_numeric_claims"}
+                },
                 "answer_chars": len(answer or ""),
                 "grounded": grounded,
                 "ungrounded_numbers": bad_numbers,
@@ -665,6 +670,7 @@ def run_agent(
                 "tool_calls": [entry["tool"] for entry in trace],
                 "steps": steps_used,
                 "timings_ms": timings,
+                "usage": usage_total or None,
                 "error": error,
             }
         )

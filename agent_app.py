@@ -945,6 +945,8 @@ def _render_eval_center() -> None:
         ("Agent 轨迹评测报告", "docs/eval_agent_report.md"),
         ("SOP 检索评测 v0.7（Dense / Hybrid / Rerank）", "docs/eval_rag_report_v07.md"),
         ("Claim 级引用/数字核验 v0.7（10 条真实回答）", "docs/eval_claim_audit_report_v07.md"),
+        ("工程可靠性与交付 v0.7（API /ready / smoke / 故障矩阵）", "docs/v0.7_engineering_delivery.md"),
+        ("OpenAPI v0.7 契约快照", "docs/openapi_v0.7.json"),
         ("SOP 检索评测报告", "docs/eval_knowledge_report.md"),
         ("用户预试 P1 报告", "docs/user_test_p1_review.md"),
         ("用户预试 Q1/v0.3 报告", "docs/user_test_v3_report.md"),
