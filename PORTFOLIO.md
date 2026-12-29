@@ -11,11 +11,12 @@
 |---|---|
 | Agent 轨迹评测 | 自建 7 个 case / 8 个 run，**7/7** 通过；有数据运行 grounded 1.0；平均 3.88 步、2.88 次工具调用、6.86 s |
 | SOP 检索评测 | 12 条同源手工查询：BGE dense Top-1 **12/12**，TF-IDF Top-1 6/12；Top-3 均为 12/12 |
-| 测试与 CI | **66 个 pytest** 用例通过；GitHub Actions 自动运行 |
+| 测试与 CI | **70 个 pytest** 用例通过；GitHub Actions 自动运行 |
 | 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
 | 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
 | 交互产品化 | 8 个场景 / **42 个问题**的问题库（含边界与安全题）、随机来一题、回答后 3 个动态追问；6 个视图工作台（总览 / 对话 / 简报 / What-if / 对比 / 评测中心） |
 | 分析与决策 | 近 7 天 KPI 与异常雷达、自动图表、一键简报、静态 What-if 试算；默认机场 18–23 点特惠车基线 17.11% 取消率（13/76 单） |
+| 用户研究 | 应用内匿名测评：同意/背景 → 4 个任务 → 7 题 Likert + 4 题理解检查 → 管理员后台看人数/评分/行为并导出；事件写入本地 SQLite |
 
 ## 技术链路
 
@@ -45,6 +46,7 @@ flowchart LR
 - [v0.7 发布说明：场景问题库 + 动态追问](docs/v0.7_release_notes.md)
 - [42 题场景问题清单](docs/question_library.md)
 - [v0.7 工作台发布说明：总览 / 自动图表 / 简报 / What-if / 对比 / 评测中心](docs/v0.7_workbench_release_notes.md)
+- [v0.7 应用内测评与管理员后台说明](docs/user_test_inapp_v0.7.md)
 - [项目 README](README.md)：架构、启动方式、复现步骤
 
 ## 怎么读这些数字（边界）

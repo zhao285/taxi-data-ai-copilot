@@ -10,6 +10,8 @@ import streamlit as st
 
 import analytics as an
 import eval_center as ec
+import user_test_schema as uts
+import user_test_store as ut
 from auto_charts import build_auto_charts
 from briefing import briefing_to_markdown, build_briefing
 from export_utils import messages_to_markdown
@@ -29,6 +31,17 @@ VIEW_EVAL = "🧪 评测中心"
 VIEWS = (VIEW_OVERVIEW, VIEW_CHAT, VIEW_BRIEFING, VIEW_WHATIF, VIEW_COMPARE, VIEW_EVAL)
 
 
+def _query_flag(name: str) -> bool:
+    value = st.query_params.get(name, "")
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else ""
+    return str(value).lower() in {"1", "true", "yes", "on"}
+
+
+TEST_MODE = _query_flag("test")
+ADMIN_MODE = _query_flag("admin")
+
+
 @st.cache_data(show_spinner=False)
 def _rides() -> pd.DataFrame:
     return an.load_rides()
@@ -40,9 +53,10 @@ def _go(view: str) -> None:
     st.rerun()
 
 
-def _ask(question: str) -> None:
+def _ask(question: str, *, followup: bool = False) -> None:
     """Send a curated question to the chat view, preserving the session."""
     st.session_state["pending_question"] = question
+    st.session_state["pending_question_followup"] = followup
     _go(VIEW_CHAT)
 
 
@@ -175,13 +189,14 @@ def _render_followups(followups: list[str], message_index: int) -> None:
             key=f"followup_{message_index}_{index}",
             width="stretch",
         ):
-            _ask(suggestion)
+            _ask(suggestion, followup=True)
 
 
 def _handle_question(question: str) -> None:
     question = question.strip()
     if not question:
         return
+    is_followup = bool(st.session_state.pop("pending_question_followup", False))
     st.session_state.setdefault("agent_messages", []).append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
@@ -232,6 +247,20 @@ def _handle_question(question: str) -> None:
         _render_auto_charts(charts)
 
         followups = suggest_followups(question, result) if result.get("answer") else []
+        if TEST_MODE and st.session_state.get("ut_participant_id"):
+            try:
+                ut.log_event(
+                    st.session_state["ut_participant_id"],
+                    "question_asked",
+                    {
+                        "question": question,
+                        "answered": bool(result.get("answer")),
+                        "grounded": result.get("grounded"),
+                        "followup": is_followup,
+                    },
+                )
+            except Exception:
+                pass
         st.session_state["agent_messages"].append(
             {
                 "role": "assistant",
@@ -732,9 +761,393 @@ def _render_chat() -> None:
         _handle_question(question)
 
 
+def _render_test_onboarding() -> None:
+    st.title("网约车运营分析工作台 · 用户体验测评")
+    st.caption("个人项目 · 模拟数据 · 约 15–20 分钟 · 匿名 · 没有标准答案")
+    st.info(
+        "欢迎！这是一个模拟网约车运营的 AI 数据分析工作台。"
+        "请按你的真实感受操作，不用怕点错；过程会匿名记录操作和评价，"
+        "不会收集姓名、手机号。你可以随时关闭页面退出。"
+    )
+    with st.form("ut_onboarding"):
+        consent = st.checkbox(
+            "我已了解：这是个人项目与模拟数据；本次测评会匿名记录操作、耗时和评价，仅用于改进产品。",
+            value=False,
+        )
+        identity = st.selectbox("你的身份", options=list(uts.BACKGROUND_OPTIONS["identity"]), key="ut_identity")
+        major = st.text_input(
+            "专业 / 方向（可填大类，可不填）",
+            key="ut_major",
+            max_chars=40,
+            placeholder="例如：数据科学 / 市场营销 / 计算机",
+        )
+        experience = st.radio(
+            "你是否做过运营、数据或产品相关的事（课程、社团、实习均可）？",
+            options=list(uts.BACKGROUND_OPTIONS["experience"]),
+            horizontal=True,
+            key="ut_experience",
+        )
+        ai_frequency = st.radio(
+            "你平时用 AI 对话工具（ChatGPT / DeepSeek / 豆包等）的频率？",
+            options=list(uts.BACKGROUND_OPTIONS["ai_frequency"]),
+            horizontal=True,
+            key="ut_ai_frequency",
+        )
+        seen_before = st.radio(
+            "之前是否看过或参加过这个项目？",
+            options=list(uts.BACKGROUND_OPTIONS["seen_before"]),
+            horizontal=True,
+            key="ut_seen_before",
+        )
+        submitted = st.form_submit_button("开始测评", type="primary")
+
+    if submitted:
+        if not consent:
+            st.error("请先勾选知情同意，再开始测评。")
+            return
+        _new_session()
+        background = {
+            "identity": identity,
+            "major": major.strip(),
+            "experience": experience,
+            "ai_frequency": ai_frequency,
+            "seen_before": seen_before,
+        }
+        try:
+            pid = ut.create_participant(st.session_state["agent_session_id"], background)
+        except Exception as exc:
+            st.error("创建测评记录失败，请稍后再试。")
+            st.caption(f"错误类型：{type(exc).__name__}")
+            return
+        st.session_state["ut_participant_id"] = pid
+        st.session_state["ut_stage"] = "workbench"
+        st.session_state["ut_views_seen"] = set()
+        st.session_state["app_view"] = VIEW_OVERVIEW
+        st.session_state["agent_messages"] = []
+        try:
+            ut.log_event(pid, "started", {"background": background})
+        except Exception:
+            pass
+        st.rerun()
+
+    st.caption("你只会得到一个匿名编号（P001、P002…）；不需要注册，也不会要求手机号或姓名。")
+
+
+def _render_test_survey() -> None:
+    pid = st.session_state.get("ut_participant_id", "")
+    st.title("测后问卷")
+    st.caption(f"匿名编号 {pid} · 约 5 分钟 · 按真实感受作答即可，提交后不能修改。")
+    st.markdown("#### 一、体验评价（1 = 非常不同意，5 = 非常同意）")
+    with st.form("ut_survey"):
+        likert: dict[str, int | None] = {}
+        for key, text in uts.LIKERT_ITEMS:
+            likert[key] = st.radio(
+                text,
+                options=[1, 2, 3, 4, 5],
+                horizontal=True,
+                index=None,
+                key=f"ut_likert_{key}",
+            )
+
+        nps = st.radio(
+            "你有多大可能把这个工具推荐给同学？（0 = 完全不会，10 = 非常愿意）",
+            options=list(range(11)),
+            horizontal=True,
+            index=None,
+            key="ut_nps",
+        )
+
+        st.markdown("#### 二、理解检查（按你的理解选）")
+        comp_answers: dict[str, int | None] = {}
+        for item in uts.COMPREHENSION_ITEMS:
+            comp_answers[item["key"]] = st.radio(
+                item["question"],
+                options=list(range(len(item["options"]))),
+                format_func=lambda value, opts=item["options"]: opts[value],
+                index=None,
+                key=f"ut_comp_{item['key']}",
+            )
+
+        st.markdown("#### 三、开放题（可不填）")
+        favorite = st.text_area("你最喜欢哪一部分？为什么？", key="ut_favorite")
+        confusing = st.text_area("哪一部分让你犹豫、困惑，或者觉得多余？", key="ut_confusing")
+        one_change = st.text_area("如果只能改一件事，你会改什么？", key="ut_one_change")
+        extra = st.text_area("还有什么想告诉我的？", key="ut_extra")
+        submitted = st.form_submit_button("提交测评", type="primary")
+
+    if submitted:
+        missing = []
+        if any(value is None for value in likert.values()):
+            missing.append("7 道体验评价")
+        if nps is None:
+            missing.append("推荐意愿")
+        if any(value is None for value in comp_answers.values()):
+            missing.append("4 道理解检查")
+        if missing:
+            st.error("还有没作答的部分：" + "、".join(missing) + "。请补全后再提交。")
+            return
+
+        comprehension: dict[str, str] = {}
+        comprehension_raw: dict[str, dict] = {}
+        for item in uts.COMPREHENSION_ITEMS:
+            answer = comp_answers[item["key"]]
+            if answer == item["correct"]:
+                outcome = "correct"
+            elif answer == item["unsure"]:
+                outcome = "unsure"
+            else:
+                outcome = "wrong"
+            comprehension[item["key"]] = outcome
+            comprehension_raw[item["key"]] = {
+                "answer": item["options"][answer],
+                "correct": answer == item["correct"],
+            }
+
+        response = {
+            "participant_id": pid,
+            "session_id": st.session_state.get("agent_session_id"),
+            "likert": {key: int(value) for key, value in likert.items() if value is not None},
+            "nps": int(nps),
+            "comprehension": comprehension,
+            "comprehension_raw": comprehension_raw,
+            "open": {
+                "favorite": favorite.strip(),
+                "confusing": confusing.strip(),
+                "one_change": one_change.strip(),
+                "extra": extra.strip(),
+            },
+            "views_seen": sorted(st.session_state.get("ut_views_seen", set())),
+        }
+        try:
+            ut.save_response(pid, response)
+            ut.log_event(pid, "survey_submitted", {"nps": int(nps)})
+        except Exception as exc:
+            st.error("提交失败，请稍后重试。")
+            st.caption(f"错误类型：{type(exc).__name__}")
+            return
+        st.session_state["ut_stage"] = "done"
+        st.rerun()
+
+
+def _render_test_done() -> None:
+    pid = st.session_state.get("ut_participant_id", "")
+    st.title("谢谢参与！")
+    st.success("你的测评已经提交成功。")
+    st.markdown(f"匿名编号：**{pid}**")
+    st.caption("可以关闭这个页面了。如果愿意，也可以把链接转给其他同学。")
+    st.balloons()
+
+
+def _render_admin() -> None:
+    st.title("v0.7 用户测评后台")
+    if not st.session_state.get("ut_admin_ok"):
+        st.caption("仅管理员可见。口令文件在本机 data/user_test_admin_key.txt。")
+        entered = st.text_input("管理员口令", type="password", key="ut_admin_key_input")
+        if st.button("进入后台", type="primary", key="ut_admin_login"):
+            if entered == ut.get_admin_key():
+                st.session_state["ut_admin_ok"] = True
+                st.rerun()
+            else:
+                st.error("口令不对。")
+        return
+
+    data = ut.load_all()
+    participants = data["participants"]
+    responses = data["responses"]
+    events = data["events"]
+    completed_ids = {item["participant_id"] for item in responses}
+    started = len(participants)
+    completed = len(completed_ids)
+    question_events = [item for item in events if item["event"] == "question_asked"]
+    followup_count = sum(1 for item in question_events if item["payload"].get("followup"))
+    latest = responses[-1]["submitted_at"] if responses else "—"
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("开始测评人数", started)
+    c2.metric("提交问卷人数", completed)
+    c3.metric("完成率", f"{completed / started * 100:.1f}%" if started else "—")
+    c4.metric("最近提交", latest[:16] if latest != "—" else "—")
+    st.caption(
+        f"匿名记录：共 {len(events)} 条事件，提问 {len(question_events)} 次，"
+        f"其中动态追问 {followup_count} 次。"
+    )
+
+    if not responses:
+        st.info("还没有人提交测评问卷。把带 ?test=1 的链接发给测试者后，这里会实时读取本机 data/user_test_v0.7.db。")
+        return
+
+    st.markdown("#### 体验评分（1–5）")
+    likert_rows = []
+    for key, label in uts.LIKERT_ITEMS:
+        values = [
+            float(item["data"].get("likert", {}).get(key))
+            for item in responses
+            if isinstance(item["data"].get("likert", {}).get(key), (int, float))
+        ]
+        series = pd.Series(values)
+        likert_rows.append(
+            {
+                "题项": label,
+                "n": len(values),
+                "均值": round(float(series.mean()), 2) if values else "—",
+                "中位数": round(float(series.median()), 2) if values else "—",
+                "范围": f"{int(values and min(values)) if values else '—'}–{int(values and max(values)) if values else '—'}",
+            }
+        )
+    st.dataframe(pd.DataFrame(likert_rows), hide_index=True)
+    nps_values = [float(item["data"].get("nps")) for item in responses if isinstance(item["data"].get("nps"), (int, float))]
+    if nps_values:
+        st.caption(f"推荐意愿（0–10）：n={len(nps_values)}，均值 {sum(nps_values)/len(nps_values):.1f}")
+
+    st.markdown("#### 理解检查")
+    comp_rows = []
+    for item in uts.COMPREHENSION_ITEMS:
+        key = item["key"]
+        values = [item["data"].get("comprehension", {}).get(key, "missing") for item in responses]
+        n = len(values)
+        comp_rows.append(
+            {
+                "题": item["question"],
+                "正确": sum(1 for value in values if value == "correct"),
+                "错误": sum(1 for value in values if value == "wrong"),
+                "不确定": sum(1 for value in values if value == "unsure"),
+                "正确率": f"{sum(1 for value in values if value == 'correct') / n * 100:.0f}%" if n else "—",
+            }
+        )
+    st.dataframe(pd.DataFrame(comp_rows), hide_index=True)
+
+    st.markdown("#### 使用行为（自动记录）")
+    views: dict[str, set[str]] = {}
+    for item in events:
+        if item["event"] == "view_opened":
+            view = str(item["payload"].get("view", ""))
+            views.setdefault(view, set()).add(item["participant_id"])
+    if views:
+        view_table = pd.DataFrame(
+            [{"页面": view, "打开人数": len(ids)} for view, ids in sorted(views.items(), key=lambda kv: len(kv[1]), reverse=True)]
+        )
+        st.dataframe(view_table, hide_index=True)
+    asked_people = {item["participant_id"] for item in question_events}
+    st.caption(
+        f"提问人数：{len(asked_people)}；提问总数：{len(question_events)}；"
+        f"动态追问次数：{followup_count}"
+    )
+
+    st.markdown("#### 参与者背景")
+    background_rows = []
+    for field, label in (
+        ("identity", "身份"),
+        ("experience", "运营/数据/产品经历"),
+        ("ai_frequency", "AI 工具频率"),
+        ("seen_before", "之前看过项目"),
+    ):
+        counts: dict[str, int] = {}
+        for participant in participants:
+            value = str(participant.get("background", {}).get(field, "未填"))
+            counts[value] = counts.get(value, 0) + 1
+        for value, count in counts.items():
+            background_rows.append({"维度": label, "选项": value, "人数": count})
+    if background_rows:
+        st.dataframe(pd.DataFrame(background_rows), hide_index=True)
+
+    st.markdown("#### 开放反馈")
+    open_rows = []
+    for item in responses:
+        opened = item["data"].get("open", {})
+        open_rows.append(
+            {
+                "编号": item["participant_id"],
+                "最喜欢": opened.get("favorite", ""),
+                "困惑/多余": opened.get("confusing", ""),
+                "改动一件": opened.get("one_change", ""),
+                "其他": opened.get("extra", ""),
+            }
+        )
+    st.dataframe(pd.DataFrame(open_rows), hide_index=True)
+
+    with st.expander("原始数据与导出", expanded=False):
+        flat_rows = []
+        for item in responses:
+            d = item["data"]
+            participant = next((p for p in participants if p["participant_id"] == item["participant_id"]), {})
+            row = {
+                "participant_id": item["participant_id"],
+                "submitted_at": item["submitted_at"],
+                "identity": participant.get("background", {}).get("identity", ""),
+                "experience": participant.get("background", {}).get("experience", ""),
+                "ai_frequency": participant.get("background", {}).get("ai_frequency", ""),
+                "seen_before": participant.get("background", {}).get("seen_before", ""),
+                "nps": d.get("nps"),
+            }
+            for key, _ in uts.LIKERT_ITEMS:
+                row[f"likert_{key}"] = d.get("likert", {}).get(key)
+            for comp in uts.COMPREHENSION_ITEMS:
+                row[f"comp_{comp['key']}"] = d.get("comprehension", {}).get(comp["key"])
+            for key in ("favorite", "confusing", "one_change", "extra"):
+                row[key] = d.get("open", {}).get(key)
+            row["views_seen"] = " | ".join(d.get("views_seen", []))
+            flat_rows.append(row)
+        raw = pd.DataFrame(flat_rows)
+        st.dataframe(raw, hide_index=True)
+        st.download_button(
+            "⬇️ 下载测评结果 CSV",
+            data=raw.to_csv(index=False).encode("utf-8-sig"),
+            file_name="v0.7_user_test_responses.csv",
+            mime="text/csv",
+            key="download_ut_csv",
+        )
+        st.caption(f"原始数据库：{ut.DB_FILE}")
+
+
+if ADMIN_MODE:
+    _render_admin()
+    st.stop()
+
+if TEST_MODE:
+    if not st.session_state.get("ut_participant_id"):
+        _render_test_onboarding()
+        st.stop()
+    st.session_state.setdefault("ut_stage", "workbench")
+    if st.session_state["ut_stage"] == "survey":
+        _render_test_survey()
+        st.stop()
+    if st.session_state["ut_stage"] == "done":
+        _render_test_done()
+        st.stop()
+
+
 with st.sidebar:
+    if TEST_MODE and st.session_state.get("ut_participant_id"):
+        pid = st.session_state["ut_participant_id"]
+        st.success(f"测评模式 · 匿名编号 {pid}")
+        st.markdown(
+            "**请完成 4 个任务**  \n"
+            "1. 运营总览：找出最值得关注的风险  \n"
+            "2. 对话分析：用问题库提一个诊断问题，并点一次「继续追问」  \n"
+            "3. 一键简报：生成并看结论与局限  \n"
+            "4. What-if：把目标取消率调到 12%，看结果和假设说明  \n"
+            "完成后点下面按钮填问卷。"
+        )
+        if st.button("📝 填写测评问卷", type="primary", width="stretch", key="ut_open_survey"):
+            st.session_state["ut_stage"] = "survey"
+            try:
+                ut.log_event(pid, "survey_opened")
+            except Exception:
+                pass
+            st.rerun()
+        st.caption("先不要刷新页面；如果刷新后出现新的编号，请联系我合并。")
+        st.divider()
+
     st.markdown("### 工作台")
     view = st.radio("页面", VIEWS, key="app_view", label_visibility="collapsed")
+    if TEST_MODE and st.session_state.get("ut_participant_id"):
+        seen = st.session_state.setdefault("ut_views_seen", set())
+        if view not in seen:
+            seen.add(view)
+            try:
+                ut.log_event(st.session_state["ut_participant_id"], "view_opened", {"view": view})
+            except Exception:
+                pass
     st.divider()
     st.markdown("### 多轮会话")
     st.caption("同一会话记住最近 3 轮；可以直接问“那快车呢？”")

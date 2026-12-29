@@ -28,3 +28,6 @@ docs/user_test_records.csv
 docs/user_test_v3_records.csv
 docs/user_test_v0.7_records.csv
 docs/user_test_recordings/
+data/user_test_admin_key.txt
+data/public_test_link.txt
+.tools/

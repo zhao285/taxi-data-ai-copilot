@@ -9,7 +9,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 GITHUB_BLOBS = "https://github.com/zhao285/taxi-data-ai-copilot/blob/main/"
-CURRENT_PYTEST_COUNT = 66
+CURRENT_PYTEST_COUNT = 70
 
 # These are the locally verifiable pretest records in docs/. Do not inflate to
 # "10 users" unless raw records exist and are added to the repository.

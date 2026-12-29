@@ -12,7 +12,7 @@
 >
 > **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
 >
-> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；当前 pytest **66 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md) 和 [完整问题清单](docs/question_library.md)。
+> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；当前 pytest **70 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md) 和 [完整问题清单](docs/question_library.md)。
 
 ## 项目简介
 
@@ -25,7 +25,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；没有公网部署、鉴权或生产级并发。Docker 原先的 v0.6 构建与 compose up 已验证；v0.7 新增 UI 代码需要重建镜像后生效。**
+**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + BGE/FAISS SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。另支持 `?test=1` 应用内用户测评与 `?admin=1` 管理员后台；公共链接通过临时隧道（NPort）暴露。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；不是生产级部署。Docker 原先的 v0.6 构建与 compose up 已验证；v0.7 新增 UI 代码需要重建镜像后生效。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -102,6 +102,14 @@ persist（回答写回 SQLite 会话记忆）
 
 完整清单见 [docs/question_library.md](docs/question_library.md)；问题库/动态追问见 [v0.7 发布说明](docs/v0.7_release_notes.md)；总览/图表/简报/What-if/对比/评测中心见 [工作台发布说明](docs/v0.7_workbench_release_notes.md)。
 
+## v0.7 应用内用户测评：发链接、自动记录、后台看结果
+
+- **测试者入口**：公共链接带 `?test=1` → 阅读并勾选知情同意 → 填匿名背景 → 直接使用工作台完成任务 → 左侧按钮「📝 填写测评问卷」→ 7 题 Likert + 推荐意愿 + 4 题理解检查 + 4 题开放反馈 → 提交。
+- **自动记录**：`data/user_test_v0.7.db` 的 `participants / events / responses` 三张表。事件包括开始、打开过哪些视图、实际提问、是否动态追问、问卷提交；不记录姓名/手机号。
+- **管理员后台**：只在本机用 `http://127.0.0.1:8505/?admin=1` 打开，输入 `data/user_test_admin_key.txt` 中的口令。后台显示：开始人数、提交人数、完成率、7 题评分（均值/中位数/范围）、理解题正确率、各视图打开人数、提问/追问次数、背景分布、开放反馈，并可下载 CSV。
+- **数据保存**：SQLite 在 `data/user_test_v0.7.db`；原始数据和口令文件都被 `.gitignore` 排除，不提交到仓库。
+- **可靠性**：临时公共链接依赖本机 Streamlit 进程 + NPort 隧道，停止/过期后失效；需要重启时按 [应用内测评分发说明](docs/user_test_inapp_v0.7.md) 操作。
+
 ## v0.5 新增：Tool-calling Agent
 
 ```text
@@ -133,7 +141,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出共 66 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储共 70 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -432,6 +440,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.7 完整问题清单（42 题 / 8 个场景）](docs/question_library.md)
 - [v0.7 工作台发布说明：运营总览 + 自动图表 + 一键简报 + What-if + 对比 + 评测中心](docs/v0.7_workbench_release_notes.md)
 - [v0.7 用户测试方案（待招募）](docs/user_test_plan_v0.7.md)
+- [v0.7 应用内测评与管理员后台使用说明](docs/user_test_inapp_v0.7.md)
 - [v0.7 用户测试招募文案](docs/user_test_recruitment_v0.7.md)
 - [v0.7 用户测后问卷](docs/user_test_questionnaire_v0.7.md)
 - [v0.7 用户测试记录表模板](docs/user_test_record_template_v0.7.csv)
@@ -463,13 +472,15 @@ taxi-data-ai-copilot/
 ├─ briefing.py                    # v0.7 一键近 7 天运营简报 + Markdown
 ├─ export_utils.py                # v0.7 对话导出 Markdown
 ├─ eval_center.py                 # v0.7 评测中心摘要读取
+├─ user_test_store.py             # v0.7 应用内测评 SQLite + 事件 + 响应 + 管理员口令
+├─ user_test_schema.py            # v0.7 测评 7 题 Likert + 4 题理解检查
 ├─ api.py / api_models.py         # v0.4 FastAPI 服务 + Pydantic 模型
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
 ├─ observability.py               # v0.4 JSONL 请求日志
 ├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
 ├─ eval_agent.py / eval_agent_cases.json       # v0.6 Agent 轨迹评测
 ├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
-├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析 测试（66 个）
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试 测试（70 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -546,7 +557,7 @@ taxi-data-ai-copilot/
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
 - v0.2 提示词更长，token 成本比 v0.1 高约 83%；可追溯用户预试仍只有 P1 12 条 + Q1 12 条（2 位匿名参与者，24 条记录），不是完整用户研究；v0.7 的测试方案/招募文案/问卷/记录表已准备好，**尚未开始新一批用户测试**；
 - 还没有公网部署、鉴权、限流与用户权限；feedback 为本地 SQLite 演示，不是生产级监控；
-- 下一步：按 [v0.7 用户测试方案](docs/user_test_plan_v0.7.md) 招募 6–8 位用户、记录匿名测试结果并汇总；之后再决定产品改进与 token 级流式/公网部署等更大改动。
+- 下一步：把带 `?test=1` 的应用内测评链接发给 6–8 位用户；测试结果写入 `data/user_test_v0.7.db` 后，用 `?admin=1` 后台查看。之后再决定产品改进与 token 级流式/公网部署等更大改动。
 
 ## 声明
 
