@@ -12,7 +12,7 @@
 >
 > **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
 >
-> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；**50 条 Agent 分类评测 + 失败类型 + 派生数字 grounding 修复 + 最后一步强制收尾 + Wilson 区间 / What-if bootstrap + Hybrid RAG/reranker/Claim 级核验**；当前 pytest **90 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md)、[50-case Agent 评测报告](docs/eval_agent_report_v07.md)、[统计严谨性说明](docs/v0.7_statistics.md)、[RAG 与 Claim 核验](docs/v0.7_rag_claim_audit.md) 和 [完整问题清单](docs/question_library.md)。
+> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；**50 条 Agent 分类评测 + 失败类型 + 派生数字 grounding 修复 + 最后一步强制收尾 + Wilson 区间 / What-if bootstrap + Hybrid RAG/reranker/Claim 级核验与引用修复**；当前 pytest **94 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md)、[50-case Agent 评测报告](docs/eval_agent_report_v07.md)、[统计严谨性说明](docs/v0.7_statistics.md)、[RAG 与 Claim 核验](docs/v0.7_rag_claim_audit.md) 和 [完整问题清单](docs/question_library.md)。
 
 ## 项目简介
 
@@ -142,7 +142,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量/混合 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储、50-case 评测集/失败分类/派生数字 grounded/最后一步收尾、Wilson 区间/bootstrap、claim 级核验共 90 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量/混合 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储、50-case 评测集/失败分类/派生数字 grounded/最后一步收尾、Wilson 区间/bootstrap、claim 级核验与引用修复共 94 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -440,7 +440,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.7 统计严谨性：Wilson 区间、What-if bootstrap、样本量护栏](docs/v0.7_statistics.md)
 - [v0.7 RAG 与 Claim 级核验：Hybrid / reranker / 句级审计](docs/v0.7_rag_claim_audit.md)
 - [v0.7 SOP 检索评测报告](docs/eval_rag_report_v07.md)（Dense vs Lexical vs Hybrid vs Cross-encoder）
-- [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)（10 条真实回答、143 条 claim）
+- [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)（10 条真实回答、124 条 claim；未标引用建议句 17/34 → 1/31）
 - [v0.6 SOP 检索评测报告](docs/eval_knowledge_report.md)
 - [v0.6 LangGraph 流程图](docs/agent_workflow.mmd)
 - [v0.7 第一步发布说明：场景问题库 + 动态追问](docs/v0.7_release_notes.md)
@@ -491,7 +491,7 @@ taxi-data-ai-copilot/
 ├─ eval_rag_v07.py / eval_rag_chunk_cases.json # v0.7 SOP 检索 Dense/Lexical/Hybrid/Rerank
 ├─ eval_claim_audit.py             # v0.7 claim 级核验（10 条真实回答）
 ├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
-├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试/50-case 评测/统计/claim 核验 测试（90 个）
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试/50-case 评测/统计/claim 核验 测试（94 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验

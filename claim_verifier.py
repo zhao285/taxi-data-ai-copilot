@@ -27,7 +27,11 @@ from answer_layer import _strip_date_tokens, extract_numbers, find_ungrounded_nu
 _CITATION_RE = re.compile(r"\[K(\d+)\]")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？!?；;])\s*|\n+")
 _RECOMMENDATION_RE = re.compile(
-    r"建议|应该|需要|可以|试验|试点|观察|先|不要|不宜|必须|对照|口径|规则|优先|拆分|检查|避免"
+    r"建议|应该|应当|需要|可以|可考虑|优先|下一步|试验|试点|尝试|观察|复测|排查|诊断|"
+    r"调整|放宽|建立|设置|加入|增加|作为对照|做对照|对照观察"
+)
+_DESCRIPTIVE_PREFIX_RE = re.compile(
+    r"^(?:以下(?:是|为)|作为对照|数据中没有|数据显示|从数据看)"
 )
 _MARKDOWN_PREFIX_RE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.、)]\s*|#{1,6}\s*)")
 _WEAK_CITATION_THRESHOLD = 0.08
@@ -37,6 +41,30 @@ def _clean_markdown(text: str) -> str:
     text = _MARKDOWN_PREFIX_RE.sub("", (text or "").strip())
     text = text.replace("**", "").replace("`", "")
     return text.strip()
+
+
+def _is_heading(raw: str, clean: str) -> bool:
+    stripped = (raw or "").strip()
+    if stripped.startswith("#"):
+        return True
+    if re.fullmatch(r"\*\*[^*]{1,40}\*\*", stripped):
+        return True
+    if clean.endswith(("：", ":")):
+        return True
+    if (
+        len(clean) <= 28
+        and not re.search(r"[。！？!?；;]$", clean)
+        and re.search(r"(限制|试验方向|下一步|建议|关键发现|结论)$", clean)
+    ):
+        return True
+    return False
+
+
+def _is_question(text: str) -> bool:
+    stripped = text.strip()
+    if stripped.endswith(("？", "?")):
+        return True
+    return bool(re.match(r"^(需要我|要不要我|是否需要|我是否需要|需要继续)", stripped))
 
 
 def _bigrams(text: str) -> set[str]:
@@ -77,12 +105,22 @@ def audit_claims(
                 [str(hit.get("title", "")), str(hit.get("heading", "")), str(hit.get("text", ""))]
             )
 
+    # Models often put citations after the sentence punctuation ("……。[K1]").
+    # Move trailing citation tags before the punctuation so the sentence split
+    # keeps them with the claim they support.
+    normalized_answer = re.sub(
+        r"([。！？!?；;])((?:\s*\[K\d+\])+)",
+        r"\2\1",
+        answer or "",
+    )
     claims: list[dict[str, Any]] = []
-    for raw in _SENTENCE_SPLIT_RE.split(answer or ""):
+    for raw in _SENTENCE_SPLIT_RE.split(normalized_answer):
         clean = _clean_markdown(raw)
         if len(clean) < 6:
             continue
         if set(clean) <= {"|", "-", ":", " "}:
+            continue
+        if _is_heading(raw, clean) or _is_question(clean):
             continue
         citations = sorted({f"K{number}" for number in _CITATION_RE.findall(clean)})
         body = _CITATION_RE.sub("", clean).strip()
@@ -98,15 +136,17 @@ def audit_claims(
             for cid in citations
             if cid in by_citation
         }
+        is_recommendation = bool(_RECOMMENDATION_RE.search(body)) and not bool(
+            _DESCRIPTIVE_PREFIX_RE.search(body)
+        )
         if numbers:
             kind = "numeric"
         elif citations:
             kind = "sop_claim"
-        elif _RECOMMENDATION_RE.search(body):
+        elif is_recommendation:
             kind = "recommendation"
         else:
             continue
-        is_recommendation = bool(_RECOMMENDATION_RE.search(body))
         mean_overlap = round(sum(overlaps.values()) / len(overlaps), 4) if overlaps else None
         weak = bool(overlaps and mean_overlap is not None and mean_overlap < _WEAK_CITATION_THRESHOLD)
         if kind == "numeric":

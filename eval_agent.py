@@ -216,6 +216,7 @@ def summarize_run(result: dict[str, Any]) -> dict[str, Any]:
         "claim_audit": {
             k: v for k, v in (result.get("claim_audit") or {}).items() if k != "claims"
         } or None,
+        "citation_repair": result.get("citation_repair"),
     }
 
 

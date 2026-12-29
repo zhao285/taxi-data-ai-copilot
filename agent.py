@@ -88,7 +88,13 @@ AGENT_SYSTEM_PROMPT = """你是“网约车运营数据分析 Agent”，服务�
    如果问题超出范围、信息不足或需要成本/供给等外部数据，直接说明限制并请用户补充。
 6. 对“提升收入/怎么优化”类问题，给出基于查询结果的 2–3 条试验方向，并说明是假设、不承诺收益。
 7. 最终答案不用贴 SQL；系统会自动展示执行轨迹和依据。
-8. 使用知识库 SOP 时，在对应建议/口径句末标注 [K#]；每条独立建议分别标注，不要只在段末堆编号。
+8. 引用格式（硬性要求，优先保留）：
+   - 只要你采用了知识库 SOP 的方法、口径、边界或建议，该句的句末必须带对应 [K#]。
+   - 每条独立的建议、试验方向、限制说明、口径规则句，都要各自带 [K#]；不得只在段落末尾或小标题后集中标注。
+   - 多条建议分条列（①②③），每条末尾各自标注；不要把多条建议塞进一句只标一个引用。编号很短，不要为了控制字数省略。
+   - 一个句子同时用到多条 SOP，写 [K1][K2]；只引用真正用到的编号，不要编造不存在的 K 编号。
+   - 纯数字事实句由 SQL 支撑，不必强行加 [K#]；如果同一句同时给出建议/规则，仍要在句末标 [K#]。
+   - 给出最终回答前逐条自查所有建议/口径/限制句是否都有 [K#]；没有就补上。例如：建议先按区域、时段、车型拆分，再做交叉定位 [K2]。（编号仅示意，必须用实际检索到的编号。）
 """
 
 
@@ -290,6 +296,65 @@ def _citations_used(answer: str) -> list[str]:
     return sorted(found, key=lambda value: int(value[1:]))
 
 
+CITATION_REPAIR_SYSTEM_PROMPT = """你是“引用格式修复器”。只修复句末引用，不改事实、数字或结构。
+规则：
+1. 下面给出本轮可用的 SOP 编号和未带引用的建议/试验/口径/限制句；只在这些句子的句末补上最合适的 [K#]。
+2. 只能使用给定的 SOP 编号；最多用实际相关的 1–2 个，不要编造不存在的编号。
+3. 不改数字、不删内容、不添加新事实/新建议，不修改已有正确引用。把引用放在句号前，如“……[K1]。”。
+4. 多条建议分条列时，每条末尾各自标 [K#]；如果某句实在没有对应 SOP，保留原句不加引用，不要硬标。
+5. 只输出修复后的完整回答，不要解释，不要代码块。"""
+
+
+def _repair_citations(
+    client,
+    *,
+    model: str,
+    answer: str,
+    knowledge_hits: list[dict[str, Any]],
+    uncited_claims: list[dict[str, Any]],
+):
+    """One no-tool LLM pass to add missing sentence-end citations.
+
+    Returns (repaired_text_or_None, raw_response_or_None).  The caller re-audits
+    the candidate and only accepts it if uncited recommendations decrease
+    without new invalid citations / ungrounded numbers.
+    """
+    if not answer or not knowledge_hits or not uncited_claims:
+        return None, None
+    sop_lines = [
+        f"[{hit.get('citation_id')}] 《{hit.get('title', '')}》·{hit.get('heading', '')}：{hit.get('text', '')}"
+        for hit in knowledge_hits
+    ]
+    uncited_lines = [
+        f"{index}. {claim.get('text', '')}"
+        for index, claim in enumerate(uncited_claims, start=1)
+    ]
+    user_content = (
+        "【本轮可用的 SOP】\n"
+        + "\n".join(sop_lines)
+        + "\n\n【需要补引用的句子】\n"
+        + "\n".join(uncited_lines)
+        + "\n\n【原回答】\n"
+        + answer
+    )
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            temperature=0,
+            messages=[
+                {"role": "system", "content": CITATION_REPAIR_SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+        )
+    except Exception:
+        return None, None
+    content = getattr(response.choices[0].message, "content", None) or ""
+    repaired = str(content).strip()
+    if not repaired or "DSML" in repaired or "<｜" in repaired:
+        return None, response
+    return repaired, response
+
+
 def run_agent(
     question: str,
     *,
@@ -466,24 +531,20 @@ def run_agent(
 
     bad_numbers: list[float] = []
     grounded: bool | None = None
+    extra_texts: list[str] = []
+    for hit in retrieval_hits.values():
+        extra_texts.append(str(hit.get("definition", "")))
+        extra_texts.extend(str(caveat) for caveat in hit.get("caveats", []) or [])
+    for hit in knowledge_hits or []:
+        extra_texts.extend(
+            [str(hit.get("title", "")), str(hit.get("heading", "")), str(hit.get("text", ""))]
+        )
     # Clarifications/out-of-scope answers may contain dates; only run the
     # numeric check once the Agent actually retrieved a data table.
     if answer and result_frames:
-        extra_texts: list[str] = []
-        for hit in retrieval_hits.values():
-            extra_texts.append(str(hit.get("definition", "")))
-            extra_texts.extend(str(caveat) for caveat in hit.get("caveats", []) or [])
-        for hit in knowledge_hits or []:
-            extra_texts.extend(
-                [str(hit.get("title", "")), str(hit.get("heading", "")), str(hit.get("text", ""))]
-            )
         bad_numbers = _check_agent_grounding(question, result_frames, answer, extra_texts=extra_texts)
         grounded = not bad_numbers
 
-    timings = {
-        "model_ms": round(model_ms, 1),
-        "total_ms": round((time.perf_counter() - started) * 1000, 1),
-    }
     hits_sorted = sorted(retrieval_hits.values(), key=lambda hit: hit["score"], reverse=True)
     citations_used = _citations_used(answer or "")
     claim_audit = audit_claims(
@@ -493,6 +554,69 @@ def run_agent(
         question=question,
         retrieval_hits=hits_sorted,
     )
+    repair_meta: dict[str, Any] = {"attempted": False, "accepted": False}
+    if answer and knowledge_hits and claim_audit.get("uncited_recommendations", 0) > 0:
+        uncited_claims = [
+            claim
+            for claim in claim_audit.get("claims", [])
+            if claim.get("is_recommendation") and not claim.get("citations")
+        ]
+        repair_meta.update(
+            {
+                "attempted": True,
+                "before_uncited": claim_audit.get("uncited_recommendations", 0),
+            }
+        )
+        repair_started = time.perf_counter()
+        repaired_answer, repair_response = _repair_citations(
+            client,
+            model=model,
+            answer=answer or "",
+            knowledge_hits=knowledge_hits,
+            uncited_claims=uncited_claims,
+        )
+        model_ms += (time.perf_counter() - repair_started) * 1000
+        if repair_response is not None:
+            _add_usage(usage_total, _usage_dict(repair_response))
+        if repaired_answer:
+            repaired_audit = audit_claims(
+                repaired_answer,
+                result_frames,
+                knowledge_hits,
+                question=question,
+                retrieval_hits=hits_sorted,
+            )
+            repaired_bad = (
+                _check_agent_grounding(question, result_frames, repaired_answer, extra_texts=extra_texts)
+                if result_frames
+                else []
+            )
+            accepted = (
+                repaired_audit.get("uncited_recommendations", 0) < claim_audit.get("uncited_recommendations", 0)
+                and repaired_audit.get("invalid_citation_claims", 0)
+                <= claim_audit.get("invalid_citation_claims", 0)
+                and len(repaired_audit.get("ungrounded_numeric_claims", []))
+                <= len(claim_audit.get("ungrounded_numeric_claims", []))
+                and len(repaired_bad) <= len(bad_numbers)
+                and len(repaired_answer) >= int(len(answer or "") * 0.6)
+            )
+            if accepted:
+                answer = repaired_answer
+                claim_audit = repaired_audit
+                bad_numbers = repaired_bad
+                if result_frames:
+                    grounded = not bad_numbers
+                citations_used = _citations_used(answer or "")
+                repair_meta.update(
+                    {
+                        "accepted": True,
+                        "after_uncited": repaired_audit.get("uncited_recommendations", 0),
+                    }
+                )
+    timings = {
+        "model_ms": round(model_ms, 1),
+        "total_ms": round((time.perf_counter() - started) * 1000, 1),
+    }
     _emit(
         on_event,
         {
@@ -521,6 +645,7 @@ def run_agent(
         "knowledge": knowledge_hits or [],
         "citations_used": citations_used,
         "claim_audit": claim_audit,
+        "citation_repair": repair_meta,
     }
     try:
         append_request_log(
@@ -532,6 +657,7 @@ def run_agent(
                 "memory_turns": len(prior_turns or []),
                 "knowledge_ids": [hit.get("chunk_id") for hit in (knowledge_hits or [])],
                 "citations_used": citations_used,
+                "citation_repair": repair_meta,
                 "answer_chars": len(answer or ""),
                 "grounded": grounded,
                 "ungrounded_numbers": bad_numbers,

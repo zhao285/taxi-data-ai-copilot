@@ -201,6 +201,15 @@ def _render_meta(result: dict) -> None:
                 f"未标引用的建议句：{audit.get('uncited_recommendations', 0)}。"
                 " 这是句级启发式审计（词面重合），不是 NLI 语义证明。"
             )
+            repair = result.get("citation_repair") or {}
+            if repair.get("attempted"):
+                if repair.get("accepted"):
+                    st.caption(
+                        f"句末引用修复 pass：已采纳；未标引用建议句 {repair.get('before_uncited', '—')} → "
+                        f"{repair.get('after_uncited', '—')}。"
+                    )
+                else:
+                    st.caption("句末引用修复 pass：已尝试但未采纳（未通过“未标引用减少且不新增风险”的校验），保留原回答。")
             for claim in (audit.get("claims") or [])[:8]:
                 flags = []
                 if claim.get("ungrounded_numbers"):

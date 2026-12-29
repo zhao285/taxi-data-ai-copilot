@@ -11,13 +11,13 @@
 |---|---|
 | Agent 轨迹评测 | v0.7 自建 **50 个 case / 54 个 run、6 类**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；自动初筛 **50/50** 通过；有数据 run grounded 1.0；平均 3.98 步、2.91 次工具调用、6.45 s；作者自建，不是独立 benchmark |
 | SOP 检索评测 | 12 条文档级 + 18 条 chunk 级作者同源查询：BGE dense chunk Top-1 17/18；**Hybrid（RRF + feature rerank）chunk 18/18、MRR 1.0，文档 12/12**；BGE cross-encoder 对比 17/18、doc 9/12，未超过 hybrid，不默认 |
-| 测试与 CI | **90 个 pytest** 用例通过；GitHub Actions 自动运行 |
+| 测试与 CI | **94 个 pytest** 用例通过；GitHub Actions 自动运行 |
 | 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
 | 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
 | 交互产品化 | 8 个场景 / **42 个问题**的问题库（含边界与安全题）、随机来一题、回答后 3 个动态追问；6 个视图工作台（总览 / 对话 / 简报 / What-if / 对比 / 评测中心） |
 | 分析与决策 | 近 7 天 KPI 与异常雷达、自动图表、一键简报、静态 What-if 试算；默认机场 18–23 点特惠车基线 17.11% 取消率（13/76 单，Wilson 95% CI 10.28%–27.10%） |
 | 统计与不确定性 | 取消率 Wilson 95% CI（总览/风险卡/简报/What-if 基线）；What-if 1000 次 bootstrap：目标 12% 时少取消点估计 4 单、95% 区间 0–11 单；明确“非因果/非收益承诺”；未做多重比较校正的边界说明 |
-| RAG / 引用核验 | SOP 检索：BGE dense + char TF-IDF → RRF → feature rerank；回答端句级 claim 审计：10 条回答 143 claims、94/94 数字 claim 有据、46 引用 claim、5 弱引用、0 无效引用、28/48 建议句未逐句引用 |
+| RAG / 引用核验 | SOP 检索：BGE dense + char TF-IDF → RRF → feature rerank；回答端句级 claim 审计：10 条回答 124 claims、78/78 数字 claim 有据、66 引用 claim、8 弱引用、0 无效引用；强化 prompt + 受校验引用修复后未标引用建议句 17/34 → 1/31（6 条触发、5 条采纳） |
 | 用户研究 | 手机可用的应用内匿名测评：同意/背景 → 任务说明 → 顶部引导的 4 步任务 → 7 题 Likert + 4 题理解检查 → 管理员后台看人数/评分/行为并导出；事件写入本地 SQLite |
 
 ## 技术链路
