@@ -22,6 +22,7 @@ import uuid
 from typing import Any, Callable
 
 from answer_layer import find_ungrounded_numbers_many
+from claim_verifier import audit_claims
 from generate_sql import SCHEMA, extract_sql, make_client, run_select
 from metric_retriever import format_metric_context, retrieval_metadata, search_metrics
 from observability import append_request_log
@@ -87,6 +88,7 @@ AGENT_SYSTEM_PROMPT = """你是“网约车运营数据分析 Agent”，服务�
    如果问题超出范围、信息不足或需要成本/供给等外部数据，直接说明限制并请用户补充。
 6. 对“提升收入/怎么优化”类问题，给出基于查询结果的 2–3 条试验方向，并说明是假设、不承诺收益。
 7. 最终答案不用贴 SQL；系统会自动展示执行轨迹和依据。
+8. 使用知识库 SOP 时，在对应建议/口径句末标注 [K#]；每条独立建议分别标注，不要只在段末堆编号。
 """
 
 
@@ -484,6 +486,13 @@ def run_agent(
     }
     hits_sorted = sorted(retrieval_hits.values(), key=lambda hit: hit["score"], reverse=True)
     citations_used = _citations_used(answer or "")
+    claim_audit = audit_claims(
+        answer or "",
+        result_frames,
+        knowledge_hits or [],
+        question=question,
+        retrieval_hits=hits_sorted,
+    )
     _emit(
         on_event,
         {
@@ -511,6 +520,7 @@ def run_agent(
         "memory_used": len(prior_turns or []),
         "knowledge": knowledge_hits or [],
         "citations_used": citations_used,
+        "claim_audit": claim_audit,
     }
     try:
         append_request_log(

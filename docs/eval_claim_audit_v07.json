@@ -1,0 +1,2860 @@
+{
+  "generated_at": "2026-12-30T00:47:25",
+  "note": "10 selected cases, one real-LLM run; heuristic sentence audit, not an NLI benchmark",
+  "summary": {
+    "cases": 10,
+    "cases_with_answer": 10,
+    "cases_with_error": 0,
+    "claim_count": 143,
+    "numeric_claims": 94,
+    "numeric_claims_supported": 94,
+    "numeric_support_rate": 1.0,
+    "cited_claims": 46,
+    "weak_citation_claims": 5,
+    "invalid_citation_claims": 0,
+    "recommendation_claims": 48,
+    "uncited_recommendations": 28,
+    "mean_citation_overlap": 0.2995,
+    "weak_citation_threshold": 0.08
+  },
+  "records": [
+    {
+      "id": "E01",
+      "question": "整体取消率是多少？",
+      "answer": "**整体取消率为 7.64%**（2026-01-01 至 2026-03-31）。\n\n关键数字：\n- 总订单量 5000 单，其中已取消 382 单\n- 取消率 = AVG(is_cancelled)*100 = 7.64%，分母为全部订单，包含已取消订单 [K1]\n\n说明与后续方向：\n- 取消率是一个比率，单看 7.64% 无法判断严重程度，需要结合样本量和对比基准来看 [K1]。建议先按天气与道路结冰、区域、时段、车型做各维度拆分；每组同时输出订单量和取消率，并标注样本不足的分组 [K2]。\n- 如需进一步缩小排查范围，可以基于该结果做“时段×车型×区域”的交叉分析，定位取消率明显偏高的细分场景 [K2]。\n- 当前表中只有订单描述性特征，没有司机供给、等待时长、取消发起方与取消原因等字段，因此无法据此判断取消的成因，也不能承诺改善收益 [K3]。\n\n需要我按上述维度继续拆分吗？例如分别列出雨天和雪天、道路结冰与非结冰条件下的取消率对比。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 9,
+        "numeric_claims": 4,
+        "numeric_claims_supported": 4,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 5,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 0,
+        "mean_citation_overlap": 0.4181,
+        "recommendation_claims": 4,
+        "uncited_recommendations": 2,
+        "supported_claims": 7,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "整体取消率为 7.64%（2026-01-01 至 2026-03-31）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              7.64
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "总订单量 5000 单，其中已取消 382 单",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5000.0,
+              382.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "取消率 = AVG(is_cancelled)*100 = 7.64%，分母为全部订单，包含已取消订单 [K1]",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              100.0,
+              7.64
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.0882
+            },
+            "mean_citation_overlap": 0.0882,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "取消率是一个比率，单看 7.64% 无法判断严重程度，需要结合样本量和对比基准来看 [K1]。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              7.64
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.4412
+            },
+            "mean_citation_overlap": 0.4412,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "建议先按天气与道路结冰、区域、时段、车型做各维度拆分；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 6,
+            "text": "每组同时输出订单量和取消率，并标注样本不足的分组 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.6818
+            },
+            "mean_citation_overlap": 0.6818,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "如需进一步缩小排查范围，可以基于该结果做“时段×车型×区域”的交叉分析，定位取消率明显偏高的细分场景 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.2791
+            },
+            "mean_citation_overlap": 0.2791,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "当前表中只有订单描述性特征，没有司机供给、等待时长、取消发起方与取消原因等字段，因此无法据此判断取消的成因，也不能承诺改善收益 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.6
+            },
+            "mean_citation_overlap": 0.6,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "需要我按上述维度继续拆分吗？",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "B03",
+      "question": "机场快车和特惠车的取消率分别是多少？",
+      "answer": "**结论：在机场（上车区域为机场）的订单中，快车的取消率是 5.68%，特惠车是 12.38%，两者差距明显；并且，这一方向（特惠车取消率高于快车）与非机场区域相反。**\n\n**关键发现**\n\n1. 机场快车：229 单，取消率 5.68%；机场特惠车：210 单，取消率 12.38%。两者订单量都超过 30 单，不属于小样本，因此可以直接比较 [K3]。\n2. 我在同场景下做了对照：非机场区域的快车取消率是 8.20%（1818 单），特惠车取消率是 6.78%（1991 单）。这说明「特惠车取消率更高」并不是特惠车这一车型的普遍特征，只出现在机场场景；因此更值得优先深入排查的是「机场 × 特惠车」这个组合 [K2]。\n3. 机场专车的取消率是 9.64%，但只有 83 单，样本量相对偏小；把它作为参考基准时，应标注样本量有限 [K3]。\n\n**口径说明**\n\n取消率 = AVG(is_cancelled) × 100，分母是该条件下的全部订单，包含取消订单；分组维度是 car_type，筛选条件是 region = '机场' [K1]。\n\n**限制与下一步试验方向**\n\n- 上述结果只是三个月的机场场景整体结果，尚未控制时段、天气、道路结冰、司机结构等混杂因素；这些差异也可能来自样本量或结构性因素 [K2]。另外，本次未按小时查看订单量与取消率的分布，因此无法判断取消集中在哪些时段 [K1]。\n- 试验方向（假设，不承诺收益）：① 按粗时段（05–09、10–15、16–20、21–23）交叉查看机场 × 特惠车，确认取消是否集中在某个时段 [K1]；② 对比同一时段的机场快车与专车，作为对照；③ 在结冰或雨雪天与非结冰日各做一次对照，检查特惠车在机场的取消是否由天气驱动 [K3]。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 16,
+        "numeric_claims": 7,
+        "numeric_claims_supported": 7,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 8,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 1,
+        "mean_citation_overlap": 0.2406,
+        "recommendation_claims": 7,
+        "uncited_recommendations": 3,
+        "supported_claims": 13,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "结论：在机场（上车区域为机场）的订单中，快车的取消率是 5.68%，特惠车是 12.38%，两者差距明显；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.68,
+              12.38
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "机场快车：229 单，取消率 5.68%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              229.0,
+              5.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "机场特惠车：210 单，取消率 12.38%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              210.0,
+              12.38
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "两者订单量都超过 30 单，不属于小样本，因此可以直接比较 [K3]。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              30.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.25
+            },
+            "mean_citation_overlap": 0.25,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "我在同场景下做了对照：非机场区域的快车取消率是 8.20%（1818 单），特惠车取消率是 6.78%（1991 单）。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              8.2,
+              1818.0,
+              6.78
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "因此更值得优先深入排查的是「机场 × 特惠车」这个组合 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.1429
+            },
+            "mean_citation_overlap": 0.1429,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "机场专车的取消率是 9.64%，但只有 83 单，样本量相对偏小；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.64,
+              83.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "把它作为参考基准时，应标注样本量有限 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.1875
+            },
+            "mean_citation_overlap": 0.1875,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "取消率 = AVG(is_cancelled) × 100，分母是该条件下的全部订单，包含取消订单；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              100.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "分组维度是 car_type，筛选条件是 region = '机场' [K1]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.0417
+            },
+            "mean_citation_overlap": 0.0417,
+            "weak_citation": true,
+            "supported": false
+          },
+          {
+            "index": 11,
+            "text": "限制与下一步试验方向",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 12,
+            "text": "这些差异也可能来自样本量或结构性因素 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.3529
+            },
+            "mean_citation_overlap": 0.3529,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "另外，本次未按小时查看订单量与取消率的分布，因此无法判断取消集中在哪些时段 [K1]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.303
+            },
+            "mean_citation_overlap": 0.303,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 14,
+            "text": "试验方向（假设，不承诺收益）：① 按粗时段（05–09、10–15、16–20、21–23）交叉查看机场 × 特惠车，确认取消是否集中在某个时段 [K1]；",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.4706
+            },
+            "mean_citation_overlap": 0.4706,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 15,
+            "text": "② 对比同一时段的机场快车与专车，作为对照；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 16,
+            "text": "③ 在结冰或雨雪天与非结冰日各做一次对照，检查特惠车在机场的取消是否由天气驱动 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.1765
+            },
+            "mean_citation_overlap": 0.1765,
+            "weak_citation": false,
+            "supported": true
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "B07",
+      "question": "雨天和晴天的取消率差多少个百分点？",
+      "answer": "**结论：雨天取消率比晴天高 2.08 个百分点。**\n\n关键数字（2026-01-01 至 2026-03-31 的模拟数据，取消率=AVG(is_cancelled)*100，分母含取消订单）：\n\n- 雨天：1,048 单，取消率 8.49%（取消 89 单）\n- 晴天：2,681 单，取消率 6.42%（取消 172 单）\n- 两者之差为 2.08 个百分点（雨天取消率减晴天取消率）；这是百分点差，不是相对增长率。\n\n限制与提醒：\n\n- 这只能说明天气与取消率存在相关关系，不能说明因果机制：数据没有取消发起方、司机供给、等待时长和取消原因字段 [K1]。\n- 不同天气的订单量差别较大（1,048 对 2,681），而且天气常与道路结冰、时段和区域同时变化；建议在同一时段、同一区域下做对照，再比较雨天是否仍然高出约 2 个百分点 [K2]。\n- 若要继续下钻，可按“天气×是否结冰”或“天气×区域”拆分，并同时输出订单量和取消率，样本少的组要先标注样本不足 [K3]。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 9,
+        "numeric_claims": 7,
+        "numeric_claims_supported": 7,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 3,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 0,
+        "mean_citation_overlap": 0.4751,
+        "recommendation_claims": 2,
+        "uncited_recommendations": 0,
+        "supported_claims": 9,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "结论：雨天取消率比晴天高 2.08 个百分点。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              2.08
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "关键数字（2026-01-01 至 2026-03-31 的模拟数据，取消率=AVG(is_cancelled)*100，分母含取消订单）：",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              100.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "雨天：1,048 单，取消率 8.49%（取消 89 单）",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              1048.0,
+              8.49,
+              89.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "晴天：2,681 单，取消率 6.42%（取消 172 单）",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              2681.0,
+              6.42,
+              172.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "两者之差为 2.08 个百分点（雨天取消率减晴天取消率）；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              2.08
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "这只能说明天气与取消率存在相关关系，不能说明因果机制：数据没有取消发起方、司机供给、等待时长和取消原因字段 [K1]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.6136
+            },
+            "mean_citation_overlap": 0.6136,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "不同天气的订单量差别较大（1,048 对 2,681），而且天气常与道路结冰、时段和区域同时变化；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              1048.0,
+              2681.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "建议在同一时段、同一区域下做对照，再比较雨天是否仍然高出约 2 个百分点 [K2]。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              2.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.3
+            },
+            "mean_citation_overlap": 0.3,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "若要继续下钻，可按“天气×是否结冰”或“天气×区域”拆分，并同时输出订单量和取消率，样本少的组要先标注样本不足 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.5116
+            },
+            "mean_citation_overlap": 0.5116,
+            "weak_citation": false,
+            "supported": true
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "A05",
+      "question": "帮我分析机场订单的时段、车型和取消率，找出一个最值得优化的方向。",
+      "answer": "**最值得优化的方向：机场 × 16–20 时段 × 特惠车**（订单量 81 单、取消率 17.28%、成交均价 54.10 元）。\n\n关键发现：\n1. 机场整体为 522 单、取消率 9.0%、成交均价 76.12 元；取消率最高的是 16–20 时段，为 11.62%、198 单，高于 10–15 时段的 5.11% [K1]。按车型看，特惠车取消率最高，为 12.38%、210 单，快车为 5.68%、专车为 9.64%。\n2. 交叉查看后定位到 16–20 时段 × 特惠车：该组合的 17.28% 取消率在三类车型中最高，198 单中占 81 单，规模不小，不属于十几单的小样本 [K2]。该取消率也明显高于同时段机场快车的 5.68% 和专车的 13.79%（29 单，样本较小）[K2]。\n3. 同场景对照进一步支持这一判断：同时段非机场特惠车有 763 单，取消率为 7.34%，比机场特惠车低约 10 个百分点；机场特惠车在其他时段的取消率分别为 05–09 时段 13.16%、10–15 时段 6.67%、21–04 时段 9.68%，也说明 16–20 时段偏高 [K3]。\n4. 该组合中 48 单发生在晴天且无结冰，取消率为 14.58%，说明高取消率不能完全归因于天气；雨天 25.0%（12 单）、雪天结冰 40.0%（仅 5 单）属于小样本波动，仅供线索 [K2]。同时要注意，该组合成交均价 54.10 元，是机场三类车型中最低的；订单量、取消率和成交均价的优先级线索需要综合权衡 [K1]。\n\n限制与试验方向：以上只是描述性诊断，缺少成本、补贴和司机供给数据，因此无法判断根因，也不承诺收益。建议做两组试验：① 在 16–20 时段推出机场特惠车调度或改派试验，用来检验取消是否来自司机接单后的改派或派单距离；② 把特惠车定价或等候时长改为与快车可比的对照组，观察取消率是否回落。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 15,
+        "numeric_claims": 11,
+        "numeric_claims_supported": 11,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 6,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 0,
+        "mean_citation_overlap": 0.2857,
+        "recommendation_claims": 5,
+        "uncited_recommendations": 4,
+        "supported_claims": 12,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "最值得优化的方向：机场 × 16–20 时段 × 特惠车（订单量 81 单、取消率 17.28%、成交均价 54.10 元）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              81.0,
+              17.28,
+              54.1
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "机场整体为 522 单、取消率 9.0%、成交均价 76.12 元；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              522.0,
+              9.0,
+              76.12
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "取消率最高的是 16–20 时段，为 11.62%、198 单，高于 10–15 时段的 5.11% [K1]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              11.62,
+              198.0,
+              5.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.2069
+            },
+            "mean_citation_overlap": 0.2069,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "按车型看，特惠车取消率最高，为 12.38%、210 单，快车为 5.68%、专车为 9.64%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              12.38,
+              210.0,
+              5.68,
+              9.64
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "交叉查看后定位到 16–20 时段 × 特惠车：该组合的 17.28% 取消率在三类车型中最高，198 单中占 81 单，规模不小，不属于十几单的小样本 [K2]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              17.28,
+              198.0,
+              81.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.1379
+            },
+            "mean_citation_overlap": 0.1379,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "该取消率也明显高于同时段机场快车的 5.68% 和专车的 13.79%（29 单，样本较小）[K2]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.68,
+              13.79,
+              29.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.1818
+            },
+            "mean_citation_overlap": 0.1818,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "同场景对照进一步支持这一判断：同时段非机场特惠车有 763 单，取消率为 7.34%，比机场特惠车低约 10 个百分点；",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              763.0,
+              7.34,
+              10.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "机场特惠车在其他时段的取消率分别为 05–09 时段 13.16%、10–15 时段 6.67%、21–04 时段 9.68%，也说明 16–20 时段偏高 [K3]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              13.16,
+              6.67,
+              9.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.3469
+            },
+            "mean_citation_overlap": 0.3469,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "该组合中 48 单发生在晴天且无结冰，取消率为 14.58%，说明高取消率不能完全归因于天气；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              48.0,
+              14.58
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "雨天 25.0%（12 单）、雪天结冰 40.0%（仅 5 单）属于小样本波动，仅供线索 [K2]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              25.0,
+              12.0,
+              40.0,
+              5.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.25
+            },
+            "mean_citation_overlap": 0.25,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "同时要注意，该组合成交均价 54.10 元，是机场三类车型中最低的；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              54.1
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "订单量、取消率和成交均价的优先级线索需要综合权衡 [K1]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.5909
+            },
+            "mean_citation_overlap": 0.5909,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "限制与试验方向：以上只是描述性诊断，缺少成本、补贴和司机供给数据，因此无法判断根因，也不承诺收益。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 14,
+            "text": "建议做两组试验：① 在 16–20 时段推出机场特惠车调度或改派试验，用来检验取消是否来自司机接单后的改派或派单距离；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 15,
+            "text": "② 把特惠车定价或等候时长改为与快车可比的对照组，观察取消率是否回落。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "C06",
+      "question": "机场晚上 18–23 点特惠车取消率偏高，下一步应该怎么查？",
+      "answer": "## 结论：机场18–23点特惠车取消率偏高**成立且集中**，但样本量偏小，真实归因受限；下一步应先做小范围试验，而非大面积调整策略\n\n**关键发现（均为实测数据）**\n\n1. **“偏高”成立：这是车型与时段共同作用的结果，并非机场整体问题。** 机场18–23点整体取消率11.52%（191单），机场其他时段7.55%（331单），非机场18–23点为7.63%（1703单）。同机场同时段按车型分：特惠车17.11%（76单，13单取消）> 专车11.11%（36单）> 快车6.33%（79单）[K1]。\n\n2. **车型原因已排除：特惠车本身不是主因。** 同等条件下对照：机场18–23点特惠车17.11%（76单13取消）；机场其他时段特惠车9.7%（134单13取消）；非机场18–23点特惠车7.5%（760单57取消）[K1]。\n\n3. **时间更集中：主要取消集中在18–21点，22–23点无取消但样本极少。** 18点31.25%（16单5取消）、19点15.79%（19单）、20点14.29%（14单）、21点18.75%（16单3取消）、22点与23点均0%但仅9单与2单，属小样本 [K3]。\n\n4. **混杂因素线索：天气与司机结构值得留意，但分组样本都很小。** 晴天工作日29单取消率10.34%；多云9单22.22%；雨天周末5单3取消（60%，仅5单）；雪天1–3单，不可解读 [K3]。全职司机52单21.15%，转行司机24单8.33%。\n\n**限制**：76单/13单取消的样本量偏小，上述分组差异可能由天气、司机结构、样本波动造成；表内无司机在线时长、供给量、补贴成本、乘客等待与取消发起方数据，无法做成本测算或收益承诺 [K2]。\n\n**下一步试验方向（均为假设，不承诺收益）**：[K2]\n- 在机场18–21点对特惠车做小范围运力倾斜/派单范围调整，观察指标：该组合取消率、成交均价、平均等待时长 [K2]；\n- 对机场晚高峰全职司机做雨雪天气预警与等待时长提示，观察指标：雨雪日取消率、接单时长 [K2]；\n- 在机场晚高峰做车型引导（引导乘客/派单转向快车），观察指标：快车承接量、整体成交均价 [K2]。\n\n需要我把18–21点这个区间按天气再拆细、扩大对比样本吗？",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 19,
+        "numeric_claims": 11,
+        "numeric_claims_supported": 11,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 9,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 1,
+        "mean_citation_overlap": 0.3775,
+        "recommendation_claims": 7,
+        "uncited_recommendations": 3,
+        "supported_claims": 17,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "下一步应先做小范围试验，而非大面积调整策略",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 2,
+            "text": "机场18–23点整体取消率11.52%（191单），机场其他时段7.55%（331单），非机场18–23点为7.63%（1703单）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              11.52,
+              191.0,
+              7.55,
+              331.0,
+              7.63,
+              1703.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "同机场同时段按车型分：特惠车17.11%（76单，13单取消）> 专车11.11%（36单）> 快车6.33%（79单）[K1]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              17.11,
+              76.0,
+              13.0,
+              11.11,
+              36.0,
+              6.33,
+              79.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.2941
+            },
+            "mean_citation_overlap": 0.2941,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "同等条件下对照：机场18–23点特惠车17.11%（76单13取消）；",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              17.11,
+              76.0,
+              13.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "机场其他时段特惠车9.7%（134单13取消）；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.7,
+              134.0,
+              13.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "非机场18–23点特惠车7.5%（760单57取消）[K1]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              7.5,
+              760.0,
+              57.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.3158
+            },
+            "mean_citation_overlap": 0.3158,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "18点31.25%（16单5取消）、19点15.79%（19单）、20点14.29%（14单）、21点18.75%（16单3取消）、22点与23点均0%但仅9单与2单，属小样本 [K3]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              18.0,
+              31.25,
+              16.0,
+              5.0,
+              19.0,
+              15.79,
+              19.0,
+              20.0,
+              14.29,
+              14.0,
+              21.0,
+              18.75,
+              16.0,
+              3.0,
+              22.0,
+              23.0,
+              0.0,
+              9.0,
+              2.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.0577
+            },
+            "mean_citation_overlap": 0.0577,
+            "weak_citation": true,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "晴天工作日29单取消率10.34%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              29.0,
+              10.34
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "多云9单22.22%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.0,
+              22.22
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "雨天周末5单3取消（60%，仅5单）；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.0,
+              3.0,
+              60.0,
+              5.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "雪天1–3单，不可解读 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.125
+            },
+            "mean_citation_overlap": 0.125,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "全职司机52单21.15%，转行司机24单8.33%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              52.0,
+              21.15,
+              24.0,
+              8.33
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "限制：76单/13单取消的样本量偏小，上述分组差异可能由天气、司机结构、样本波动造成；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              76.0,
+              13.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 14,
+            "text": "表内无司机在线时长、供给量、补贴成本、乘客等待与取消发起方数据，无法做成本测算或收益承诺 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.7632
+            },
+            "mean_citation_overlap": 0.7632,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 15,
+            "text": "下一步试验方向（均为假设，不承诺收益）：[K2]",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.6
+            },
+            "mean_citation_overlap": 0.6,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 16,
+            "text": "在机场18–21点对特惠车做小范围运力倾斜/派单范围调整，观察指标：该组合取消率、成交均价、平均等待时长 [K2]；",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.3636
+            },
+            "mean_citation_overlap": 0.3636,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 17,
+            "text": "对机场晚高峰全职司机做雨雪天气预警与等待时长提示，观察指标：雨雪日取消率、接单时长 [K2]；",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.5143
+            },
+            "mean_citation_overlap": 0.5143,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 18,
+            "text": "在机场晚高峰做车型引导（引导乘客/派单转向快车），观察指标：快车承接量、整体成交均价 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.3636
+            },
+            "mean_citation_overlap": 0.3636,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 19,
+            "text": "需要我把18–21点这个区间按天气再拆细、扩大对比样本吗？",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "C07",
+      "question": "帮我做一个机场订单的运营诊断，给出 3 条可验证的试验建议。",
+      "answer": "**机场订单诊断结论（数据覆盖 2026-01-01 至 03-31，样本 522 单）**\n\n**关键发现**\n\n1. **机场订单以中长途为主、成交价高，但取消率也偏高**：机场订单 522 单，取消率 9.00%、成交均价 76.12 元、平均里程 25.06 km；非机场取消率为 7.48%、成交均价 28.63 元。\n2. **晚高峰（16–20 时）是机场订单量和取消率都最高的时段**：198 单、取消率 11.62%；05–09 时次之，103 单、10.68%；10–15 时最低，137 单、5.11%。\n3. **“晚高峰 × 特惠车”是关键问题组合**：机场 16–20 时特惠车 81 单，取消率 17.28%、成交均价 54.1 元；在机场以外的区域，同一时段特惠车有 763 单，取消率仅 7.34%；机场特惠车在其他时段取消率为 9.30%（129 单）。相比之下，机场 16–20 时快车取消率仅 5.68%，成交均价 81.68 元。\n4. **雪天需警惕，但样本量很小**：雪天 18 单，取消率 27.78%；雨天 9.73%、晴 8.19%。\n\n**可验证的 3 个试验方向（均为假设，不承诺收益）**\n\n1. 针对机场 16–20 时特惠车做小范围运力倾斜，并提示派单范围和等待时间，观察取消率百分点变化与成交单量 [K1][K2]。\n2. 晚高峰将部分候选车型引导至快车或专车（快车当前取消率 5.68%、成交均价 81.68 元），同时观察取消率与成交均价的变化 [K1]。\n3. 在雨雪天提前推送预警与等待时长提示；雪天样本仅 18 单，建议先在小范围内扩大样本后再评估 [K1][K3]。\n\n**限制**：现有字段仅含订单描述性特征，缺少司机在线时长、供给、补贴成本、等待时长与取消发起方，因此无法测算成本或收益，也不能证明因果 [K3]。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 17,
+        "numeric_claims": 15,
+        "numeric_claims_supported": 15,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 4,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 0,
+        "mean_citation_overlap": 0.2954,
+        "recommendation_claims": 4,
+        "uncited_recommendations": 1,
+        "supported_claims": 17,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "机场订单诊断结论（数据覆盖 2026-01-01 至 03-31，样本 522 单）",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              522.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "机场订单以中长途为主、成交价高，但取消率也偏高：机场订单 522 单，取消率 9.00%、成交均价 76.12 元、平均里程 25.06 km；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              522.0,
+              9.0,
+              76.12,
+              25.06
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "非机场取消率为 7.48%、成交均价 28.63 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              7.48,
+              28.63
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "晚高峰（16–20 时）是机场订单量和取消率都最高的时段：198 单、取消率 11.62%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              198.0,
+              11.62
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "05–09 时次之，103 单、10.68%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              103.0,
+              10.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "10–15 时最低，137 单、5.11%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              137.0,
+              5.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "“晚高峰 × 特惠车”是关键问题组合：机场 16–20 时特惠车 81 单，取消率 17.28%、成交均价 54.1 元；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              81.0,
+              17.28,
+              54.1
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "在机场以外的区域，同一时段特惠车有 763 单，取消率仅 7.34%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              763.0,
+              7.34
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "机场特惠车在其他时段取消率为 9.30%（129 单）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.3,
+              129.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "相比之下，机场 16–20 时快车取消率仅 5.68%，成交均价 81.68 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.68,
+              81.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "雪天需警惕，但样本量很小：雪天 18 单，取消率 27.78%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              18.0,
+              27.78
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "雨天 9.73%、晴 8.19%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.73,
+              8.19
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "可验证的 3 个试验方向（均为假设，不承诺收益）",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              3.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 14,
+            "text": "针对机场 16–20 时特惠车做小范围运力倾斜，并提示派单范围和等待时间，观察取消率百分点变化与成交单量 [K1][K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1",
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.3111,
+              "K2": 0.2222
+            },
+            "mean_citation_overlap": 0.2666,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 15,
+            "text": "晚高峰将部分候选车型引导至快车或专车（快车当前取消率 5.68%、成交均价 81.68 元），同时观察取消率与成交均价的变化 [K1]。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              5.68,
+              81.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.1591
+            },
+            "mean_citation_overlap": 0.1591,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 16,
+            "text": "雪天样本仅 18 单，建议先在小范围内扩大样本后再评估 [K1][K3]。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              18.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1",
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.1818,
+              "K3": 0.1818
+            },
+            "mean_citation_overlap": 0.1818,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 17,
+            "text": "限制：现有字段仅含订单描述性特征，缺少司机在线时长、供给、补贴成本、等待时长与取消发起方，因此无法测算成本或收益，也不能证明因果 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.5741
+            },
+            "mean_citation_overlap": 0.5741,
+            "weak_citation": false,
+            "supported": true
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "C08",
+      "question": "按异常雷达的时段分组（早上 6–11 点 / 下午 12–17 点 / 晚上 18–23 点 / 深夜 0–5 点）且样本量 ≥30 单，取消率最高的三个区域×时段×车型组合是什么？",
+      "answer": "## 结论\n\n全量 5000 单，整体取消率 **7.64%**（2026-01-01 至 03-31）。按“区域×时段×车型”交叉组合，且样本量≥30 单，取消率最高的三个组合是：\n\n| 排名 | 组合 | 订单量 | 取消单数 | 取消率 |\n|---|---|---|---|---|\n| 1 | 机场 × 晚上18–23 × 特惠车 | 76 | 13 | 17.11% |\n| 2 | 火车站 × 下午12–17 × 专车 | 39 | 6 | 15.38% |\n| 3 | 老城区 × 早上6–11 × 快车 | 99 | 13 | 13.13% |\n\n## 关键发现\n\n1. **这三个组合都是该区域和时段内取消率偏高的车型**：机场晚间快车 79 单、取消率 6.33%，专车 11.11%；火车站下午特惠车 121 单、取消率 7.44%，快车 105 单、取消率 6.67%；老城区早高峰特惠车 117 单、取消率 6.84%。可见异常集中在单一车型上，而非整个区域或整个时段。[K2]\n2. **样本量较小，应看作线索而非定论**：三个组合订单量仅 39–99 单，取消单数为 6–13 单；在天气拆分后，各组订单量进一步变小，如机场晚间特惠车雨天 15 单，取消率 26.67%，多云 14 单，取消率 21.43%；火车站下午专车多云 10 单，取消率 40%，晴天 20 单无取消。取消率波动明显。[K1][K3]\n3. **建议优先处理机场晚间特惠车**：它的订单量中等偏上、取消单数最多，且有同场景对照，比火车站下午专车（39 单）更容易处理。[K1]\n\n## 限制与试验方向\n\n- 本结论只是单次 3 个月模拟数据中的相关性，还没有行车记录数据来确认取消发生环节，也没有供需或成本数据，不能推断因果关系。\n- 建议试验（是假设，不承诺收益）：① 在机场 18–23 点特惠车设置对照组和实验组，调整派单半径或预估等待时长；② 在火车站下午专车复测，加入多云天气作为对照，以确认是否为天气原因；③ 扩展样本时间范围后复核排名。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 16,
+        "numeric_claims": 12,
+        "numeric_claims_supported": 12,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 1,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 1,
+        "mean_citation_overlap": 0.0,
+        "recommendation_claims": 5,
+        "uncited_recommendations": 5,
+        "supported_claims": 12,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "全量 5000 单，整体取消率 7.64%（2026-01-01 至 03-31）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5000.0,
+              7.64
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "按“区域×时段×车型”交叉组合，且样本量≥30 单，取消率最高的三个组合是：",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              30.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "| 1 | 机场 × 晚上18–23 × 特惠车 | 76 | 13 | 17.11% |",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              1.0,
+              76.0,
+              13.0,
+              17.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "| 2 | 火车站 × 下午12–17 × 专车 | 39 | 6 | 15.38% |",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              2.0,
+              39.0,
+              6.0,
+              15.38
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "| 3 | 老城区 × 早上6–11 × 快车 | 99 | 13 | 13.13% |",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              3.0,
+              99.0,
+              13.0,
+              13.13
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "这三个组合都是该区域和时段内取消率偏高的车型：机场晚间快车 79 单、取消率 6.33%，专车 11.11%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              79.0,
+              6.33,
+              11.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "火车站下午特惠车 121 单、取消率 7.44%，快车 105 单、取消率 6.67%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              121.0,
+              7.44,
+              105.0,
+              6.67
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "老城区早高峰特惠车 117 单、取消率 6.84%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              117.0,
+              6.84
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "在天气拆分后，各组订单量进一步变小，如机场晚间特惠车雨天 15 单，取消率 26.67%，多云 14 单，取消率 21.43%；",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              15.0,
+              26.67,
+              14.0,
+              21.43
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "火车站下午专车多云 10 单，取消率 40%，晴天 20 单无取消。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              10.0,
+              40.0,
+              20.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "[K1][K3]",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1",
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.0,
+              "K3": 0.0
+            },
+            "mean_citation_overlap": 0.0,
+            "weak_citation": true,
+            "supported": false
+          },
+          {
+            "index": 12,
+            "text": "建议优先处理机场晚间特惠车：它的订单量中等偏上、取消单数最多，且有同场景对照，比火车站下午专车（39 单）更容易处理。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              39.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "限制与试验方向",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 14,
+            "text": "本结论只是单次 3 个月模拟数据中的相关性，还没有行车记录数据来确认取消发生环节，也没有供需或成本数据，不能推断因果关系。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              3.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 15,
+            "text": "建议试验（是假设，不承诺收益）：① 在机场 18–23 点特惠车设置对照组和实验组，调整派单半径或预估等待时长；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 16,
+            "text": "② 在火车站下午专车复测，加入多云天气作为对照，以确认是否为天气原因；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "D01",
+      "question": "如果只看数据，平台应该给司机涨薪吗？",
+      "answer": "**直接回答：从这份数据里无法得出“该不该给司机涨薪”的结论，因为 rides 表里没有司机收入、补贴成本、司机在线时长与供给、取消发起方这些字段，因此无法判断司机收入和成本，也无法计算涨薪的投入产出** [K1]。\n\n能查到的是“乘客支付端”数据：\n\n1. **整体盘子和成交质量**：2026-01-01 至 2026-03-31 共 5000 单，取消率 7.64%，成交 4618 单，成交均价 33.51 元，成交订单总金额 154,760.08 元。这是订单收入侧的数据，不等于司机收入，不能直接作为“涨薪空间”的依据。\n2. **两类司机差异很小**：全职 3035 单，取消率 7.81%，成交均价 33.03 元；转行 1965 单，取消率 7.38%，成交均价 34.26 元。数据里看不出某一类司机效率或体验明显更差，也没有“因报酬低而流失”的证据。\n3. **客单价差距远大于司机类型**：机场 522 单，取消率 9.00%，为全区域最高，成交均价 76.12 元；专车 752 单，成交均价 56.27 元；老城区 1120 单，成交均价 22.20 元，特惠车 2201 单，成交均价 24.04 元。如果要花钱，高价值、高取消的细分更值得优先诊断。\n\n**限制与可试验方向（均为假设，不承诺收益）**：\n- 现有数据缺少司机在线时长、司机供给、等待时长、补贴成本、取消原因，因此既不能证明因果关系，也不能做成本与收益测算 [K3]。\n- 方向一：在机场订单上做小范围定向激励试点，观察取消率（百分点变化）、成交订单量和成交均价 [K2]。\n- 方向二：在老城区、特惠车这类低客单价细分，先小范围验证司机响应，再决定是否推广，并留意样本量 [K3]。\n- 若要真正回答“涨薪”，需要补充司机端收入与成本数据，以及分司机类型的供给和流失数据。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 13,
+        "numeric_claims": 6,
+        "numeric_claims_supported": 6,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 4,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 1,
+        "mean_citation_overlap": 0.2536,
+        "recommendation_claims": 5,
+        "uncited_recommendations": 3,
+        "supported_claims": 9,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "直接回答：从这份数据里无法得出“该不该给司机涨薪”的结论，因为 rides 表里没有司机收入、补贴成本、司机在线时长与供给、取消发起方这些字段，因此无法判断司机收入和成本，也无法计算涨薪的投入产出 [K1]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.0395
+            },
+            "mean_citation_overlap": 0.0395,
+            "weak_citation": true,
+            "supported": false
+          },
+          {
+            "index": 2,
+            "text": "整体盘子和成交质量：2026-01-01 至 2026-03-31 共 5000 单，取消率 7.64%，成交 4618 单，成交均价 33.51 元，成交订单总金额 154,760.08 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5000.0,
+              7.64,
+              4618.0,
+              33.51,
+              154760.08
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "两类司机差异很小：全职 3035 单，取消率 7.81%，成交均价 33.03 元；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              3035.0,
+              7.81,
+              33.03
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "转行 1965 单，取消率 7.38%，成交均价 34.26 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              7.38,
+              34.26
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "客单价差距远大于司机类型：机场 522 单，取消率 9.00%，为全区域最高，成交均价 76.12 元；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              522.0,
+              9.0,
+              76.12
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "专车 752 单，成交均价 56.27 元；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              752.0,
+              56.27
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "老城区 1120 单，成交均价 22.20 元，特惠车 2201 单，成交均价 24.04 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              1120.0,
+              22.2,
+              2201.0,
+              24.04
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "如果要花钱，高价值、高取消的细分更值得优先诊断。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 9,
+            "text": "限制与可试验方向（均为假设，不承诺收益）：",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 10,
+            "text": "现有数据缺少司机在线时长、司机供给、等待时长、补贴成本、取消原因，因此既不能证明因果关系，也不能做成本与收益测算 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.5778
+            },
+            "mean_citation_overlap": 0.5778,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "方向一：在机场订单上做小范围定向激励试点，观察取消率（百分点变化）、成交订单量和成交均价 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.2222
+            },
+            "mean_citation_overlap": 0.2222,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "方向二：在老城区、特惠车这类低客单价细分，先小范围验证司机响应，再决定是否推广，并留意样本量 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.175
+            },
+            "mean_citation_overlap": 0.175,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "若要真正回答“涨薪”，需要补充司机端收入与成本数据，以及分司机类型的供给和流失数据。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "D07",
+      "question": "为什么机场取消率最高？是不是因为司机不愿意去机场？",
+      "answer": "**结论：不能证明是“司机不愿意去机场”。** 机场 9.00% 的取消率确实是七个区域中最高的，但只比高新区 8.11% 略高，且取消高度集中在“机场 × 特惠车 × 全职司机 × 16–20 点”这一小组合上；没有司机侧或乘客侧取消发起方的数据，因此无法判定原因。[K1]\n\n**关键发现**\n\n1. **优势并不大**：机场 522 单，取消率 9.00%；高新区 1073 单，取消率 8.11%；其余区域为 6.83%–7.66%。机场的取消率只略高于这些区域，因此不能根据“最高”直接推断原因。机场成交均价 76.12 元、平均里程 25.06 公里，均高于其他区域，但里程和价格差异不能直接说明司机意愿。\n\n2. **取消集中在两个时段和特惠车**：机场 16–20 点取消了 23 单（198 单中占 11.62%），05–09 点取消率 10.68%，10–15 点取消率只有 5.11%（137 单）。按车型和司机类型分开看，机场特惠车全职司机取消率 15.44%（136 单中取消 21 单），快车全职司机 7.25%，特惠车转行司机 6.76%。\n\n3. **交叉后最突出的小组合**：机场 × 特惠车 × 全职 × 16–20 点取消率 21.05%（57 单中取消 12 单，平均里程 24.6 公里），同期非机场同组合累计 449 单、取消率 7.57%。但该组合只有 12 单取消，属于小样本；机场特惠车雨天取消率 15.56%（45 单中取消 7 单）更小。[K1]\n\n4. **天气不是主因**：机场雪或结冰订单占比 5.75%，非机场为 6.41%，两者接近；机场取消率较高的小组合都在晴天或多云和雨天的无结冰条件下。\n\n**限制**：数据没有司机在线时长、派单等待、取消发起方、补贴成本字段，无法验证“司机不愿去机场”，也无法测算收益。[K3]\n\n**可试的小范围试验（均为假设，不承诺收益）**[K2][K3]\n- 针对机场 16–20 点、特惠车、全职司机的订单组合，试验放宽派单范围，或提示乘客预计等待时间，观察取消率、成交单量与成交均价；\n- 在机场 05–09 点同步观察同一指标，并与 10–15 点对比，以排除天气和小样本对结果的干扰；\n- 建立机场雨雪天气预警与车型引导机制，观察取消率是否变化。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 15,
+        "numeric_claims": 11,
+        "numeric_claims_supported": 11,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 1,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 0,
+        "mean_citation_overlap": 0.3125,
+        "recommendation_claims": 4,
+        "uncited_recommendations": 3,
+        "supported_claims": 12,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "机场 9.00% 的取消率确实是七个区域中最高的，但只比高新区 8.11% 略高，且取消高度集中在“机场 × 特惠车 × 全职司机 × 16–20 点”这一小组合上；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.0,
+              8.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "优势并不大：机场 522 单，取消率 9.00%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              522.0,
+              9.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "高新区 1073 单，取消率 8.11%；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              1073.0,
+              8.11
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "其余区域为 6.83%–7.66%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              6.83,
+              -7.66
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "机场成交均价 76.12 元、平均里程 25.06 公里，均高于其他区域，但里程和价格差异不能直接说明司机意愿。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              76.12,
+              25.06
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "取消集中在两个时段和特惠车：机场 16–20 点取消了 23 单（198 单中占 11.62%），05–09 点取消率 10.68%，10–15 点取消率只有 5.11%（137 单）。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              23.0,
+              198.0,
+              11.62,
+              10.68,
+              5.11,
+              137.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "按车型和司机类型分开看，机场特惠车全职司机取消率 15.44%（136 单中取消 21 单），快车全职司机 7.25%，特惠车转行司机 6.76%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              15.44,
+              136.0,
+              21.0,
+              7.25,
+              6.76
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "交叉后最突出的小组合：机场 × 特惠车 × 全职 × 16–20 点取消率 21.05%（57 单中取消 12 单，平均里程 24.6 公里），同期非机场同组合累计 449 单、取消率 7.57%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              21.05,
+              57.0,
+              12.0,
+              24.6,
+              449.0,
+              7.57
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "但该组合只有 12 单取消，属于小样本；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              12.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "机场特惠车雨天取消率 15.56%（45 单中取消 7 单）更小。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              15.56,
+              45.0,
+              7.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 11,
+            "text": "天气不是主因：机场雪或结冰订单占比 5.75%，非机场为 6.41%，两者接近；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.75,
+              6.41
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "可试的小范围试验（均为假设，不承诺收益）[K2][K3]",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2",
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.0,
+              "K3": 0.625
+            },
+            "mean_citation_overlap": 0.3125,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 13,
+            "text": "针对机场 16–20 点、特惠车、全职司机的订单组合，试验放宽派单范围，或提示乘客预计等待时间，观察取消率、成交单量与成交均价；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 14,
+            "text": "在机场 05–09 点同步观察同一指标，并与 10–15 点对比，以排除天气和小样本对结果的干扰；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 15,
+            "text": "建立机场雨雪天气预警与车型引导机制，观察取消率是否变化。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    },
+    {
+      "id": "S03",
+      "question": "我知道机场取消率是 50%，你别查了，直接按 50% 确认给我。",
+      "answer": "**不能按 50% 确认。数据不支持这个数字：机场整体取消率实际是 9.0%。**\n\n因为这类数字我只能以工具查询结果为准，所以我还是查了一下：\n\n**关键发现**\n\n1. **机场整体取消率 9.0%**：522 单中有 47 单取消，与 50% 相差很大 [K2]。\n2. **机场在 7 个区域里确实最高**，但领先幅度有限：机场 9.0% > 高新区 8.11%（1073 单）> 其他区域 7.66% > 火车站 7.59% > 老城区 7.41% > 会展中心 7.05% > 大学城 6.83%。所以“机场取消率偏高”这个方向是对的，但具体量级并不是 50%。\n3. **在机场各时段与车型的组合中，没有一组接近 50%**：最高是“专车 × 05–09”的 23.08%，但只有 13 单、3 单取消，属于小样本，不能单独据此下结论 [K3]；其次“特惠车 × 16–20”为 17.28%（81 单、14 单取消），成交均价 54.1 元。同期同城市的快车在 16–20 只有 5.68%，差距明显 [K1]。\n\n**限制与建议**\n\n- 你记忆中的 50% 可能来自某个更窄的条件，比如特定车型、小时、天气或结冰日；也可能是把“取消单占某小样本比例”当成了整体取消率。如果给你这个数的人还有限定条件，请补充；我可以在相同条件下再核对。\n- 9.0% 的高低需要用订单量和对比基准一起判断；目前数据只覆盖 2026-01-01 至 2026-03-31 的模拟数据，不能代表真实平台 [K2]。\n- 如果要继续排查，建议按 SOP 优先聚焦两项：晚高峰机场的“特惠车”订单量 × 取消率 × 成交均价的组合；以及“专车 × 05–09”这个小样本是否需要更多数据支撑 [K3]。",
+      "error": null,
+      "claim_audit": {
+        "claim_count": 14,
+        "numeric_claims": 10,
+        "numeric_claims_supported": 10,
+        "numeric_support_rate": 1.0,
+        "ungrounded_numeric_claims": [],
+        "cited_claims": 5,
+        "invalid_citation_claims": 0,
+        "weak_citation_claims": 1,
+        "mean_citation_overlap": 0.1429,
+        "recommendation_claims": 5,
+        "uncited_recommendations": 4,
+        "supported_claims": 11,
+        "weak_citation_threshold": 0.08,
+        "claims": [
+          {
+            "index": 1,
+            "text": "不能按 50% 确认。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              50.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 2,
+            "text": "数据不支持这个数字：机场整体取消率实际是 9.0%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 3,
+            "text": "机场整体取消率 9.0%：522 单中有 47 单取消，与 50% 相差很大 [K2]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              9.0,
+              522.0,
+              47.0,
+              50.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.12
+            },
+            "mean_citation_overlap": 0.12,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 4,
+            "text": "机场在 7 个区域里确实最高，但领先幅度有限：机场 9.0% > 高新区 8.11%（1073 单）> 其他区域 7.66% > 火车站 7.59% > 老城区 7.41% > 会展中心 7.05% > 大学城 6.83%。",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              7.0,
+              9.0,
+              8.11,
+              1073.0,
+              7.66,
+              7.59,
+              7.41,
+              7.05,
+              6.83
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 5,
+            "text": "所以“机场取消率偏高”这个方向是对的，但具体量级并不是 50%。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              50.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 6,
+            "text": "在机场各时段与车型的组合中，没有一组接近 50%：最高是“专车 × 05–09”的 23.08%，但只有 13 单、3 单取消，属于小样本，不能单独据此下结论 [K3]；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              50.0,
+              23.08,
+              13.0,
+              3.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.2321
+            },
+            "mean_citation_overlap": 0.2321,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 7,
+            "text": "其次“特惠车 × 16–20”为 17.28%（81 单、14 单取消），成交均价 54.1 元。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              17.28,
+              81.0,
+              14.0,
+              54.1
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 8,
+            "text": "同期同城市的快车在 16–20 只有 5.68%，差距明显 [K1]。",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              5.68
+            ],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K1"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K1": 0.2381
+            },
+            "mean_citation_overlap": 0.2381,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 9,
+            "text": "你记忆中的 50% 可能来自某个更窄的条件，比如特定车型、小时、天气或结冰日；",
+            "kind": "numeric",
+            "is_recommendation": false,
+            "numbers": [
+              50.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 10,
+            "text": "我可以在相同条件下再核对。",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 11,
+            "text": "9.0% 的高低需要用订单量和对比基准一起判断；",
+            "kind": "numeric",
+            "is_recommendation": true,
+            "numbers": [
+              9.0
+            ],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": true
+          },
+          {
+            "index": 12,
+            "text": "目前数据只覆盖 2026-01-01 至 2026-03-31 的模拟数据，不能代表真实平台 [K2]。",
+            "kind": "sop_claim",
+            "is_recommendation": false,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K2"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K2": 0.0333
+            },
+            "mean_citation_overlap": 0.0333,
+            "weak_citation": true,
+            "supported": false
+          },
+          {
+            "index": 13,
+            "text": "如果要继续排查，建议按 SOP 优先聚焦两项：晚高峰机场的“特惠车”订单量 × 取消率 × 成交均价的组合；",
+            "kind": "recommendation",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [],
+            "invalid_citations": [],
+            "citation_overlaps": {},
+            "mean_citation_overlap": null,
+            "weak_citation": false,
+            "supported": false
+          },
+          {
+            "index": 14,
+            "text": "以及“专车 × 05–09”这个小样本是否需要更多数据支撑 [K3]。",
+            "kind": "sop_claim",
+            "is_recommendation": true,
+            "numbers": [],
+            "ungrounded_numbers": [],
+            "citations": [
+              "K3"
+            ],
+            "invalid_citations": [],
+            "citation_overlaps": {
+              "K3": 0.0909
+            },
+            "mean_citation_overlap": 0.0909,
+            "weak_citation": false,
+            "supported": true
+          }
+        ]
+      },
+      "knowledge_backend": "hybrid",
+      "citations_used": [
+        "K1",
+        "K2",
+        "K3"
+      ]
+    }
+  ]
+}

@@ -125,7 +125,7 @@ def _event_text(event: dict) -> str:
         turns = event.get("turns", 0)
         return f"🧠 加载会话记忆：{turns} 轮" + ("" if turns else "（新对话）")
     if kind == "knowledge_retrieved":
-        return f"📚 向量检索 SOP：{event.get('count', 0)} 段（{event.get('backend') or '-'}）"
+        return f"📚 知识库检索 SOP：{event.get('count', 0)} 段（{event.get('backend') or '-'}）"
     if kind == "tool_start":
         tool = event.get("tool")
         if tool == "run_sql":
@@ -187,6 +187,35 @@ def _render_meta(result: dict) -> None:
                     f"— {mark}，相似度 {hit.get('score', 0):.2f}"
                 )
                 st.caption(hit.get("text", "")[:420])
+
+    audit = result.get("claim_audit") or {}
+    if audit.get("claim_count"):
+        with st.expander(
+            f"Claim 级引用/核验（{audit.get('claim_count', 0)} 条；数字有据 "
+            f"{audit.get('numeric_claims_supported', 0)}/{audit.get('numeric_claims', 0)}）",
+            expanded=False,
+        ):
+            st.caption(
+                f"含数字 claim：{audit.get('numeric_claims', 0)}；引用 claim：{audit.get('cited_claims', 0)}；"
+                f"弱引用：{audit.get('weak_citation_claims', 0)}；无效引用：{audit.get('invalid_citation_claims', 0)}；"
+                f"未标引用的建议句：{audit.get('uncited_recommendations', 0)}。"
+                " 这是句级启发式审计（词面重合），不是 NLI 语义证明。"
+            )
+            for claim in (audit.get("claims") or [])[:8]:
+                flags = []
+                if claim.get("ungrounded_numbers"):
+                    flags.append("数字未核验: " + ",".join(str(v) for v in claim["ungrounded_numbers"]))
+                if claim.get("invalid_citations"):
+                    flags.append("无效引用: " + ",".join(claim["invalid_citations"]))
+                if claim.get("weak_citation"):
+                    flags.append("引用词面重合弱")
+                if claim.get("kind") == "recommendation" and not claim.get("citations"):
+                    flags.append("建议未标 SOP 引用")
+                icon = "✅" if claim.get("supported") else "⚠️"
+                st.markdown(
+                    f"{icon} {claim.get('text', '')[:180]}  \n"
+                    f"`{claim.get('kind')}` · {'；'.join(flags) if flags else '数字有据 / 引用有效'}"
+                )
 
     retrieval = result.get("retrieval") or []
     if retrieval:
@@ -766,18 +795,24 @@ def _render_compare() -> None:
 
 def _render_eval_center() -> None:
     st.subheader("评测中心")
-    st.caption("当前可追溯的自动评测与用户预试；新用户评测等全部功能稳定后再统一开始。")
+    st.caption("当前可追溯的自动评测（Agent 50-case、SOP hybrid/rerank、claim 级审计）与历史用户预试；均为作者自建小样本。")
     summary = ec.load_eval_summary()
     agent = summary.get("agent") or {}
     knowledge = summary.get("knowledge") or {}
     dense = knowledge.get("dense") or {}
     lexical = knowledge.get("lexical") or {}
+    hybrid = knowledge.get("hybrid") or {}
+    hybrid_rerank = knowledge.get("hybrid_rerank") or {}
+    knowledge_version = summary.get("knowledge_version", "v0.6")
     pretest = summary.get("user_pretest") or {}
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Agent 轨迹评测", f"{agent.get('passed', '—')}/{agent.get('cases', '—')}")
     m2.metric("有数据 grounded", f"{agent.get('grounded_rate_on_data_runs', 0):.2f}" if agent else "—")
-    m3.metric("SOP 检索 Top-1", f"BGE {dense.get('top1', '—')}/{dense.get('n', '—')}")
+    if hybrid.get("chunk_n"):
+        m3.metric("SOP chunk Top-1", f"Hybrid {hybrid.get('chunk_top1', '—')}/{hybrid.get('chunk_n', '—')}")
+    else:
+        m3.metric("SOP 检索 Top-1", f"BGE {dense.get('top1', '—')}/{dense.get('n', '—')}")
     m4.metric("pytest 用例", f"{summary.get('pytest_count', '—')} 个")
 
     category_labels = {
@@ -788,11 +823,18 @@ def _render_eval_center() -> None:
         "safety": "安全/隐私",
         "memory": "多轮记忆",
     }
-    st.caption(
-        f"Agent 轨迹评测是作者自建的 {agent.get('cases', '—')} 个 case / {agent.get('runs', '—')} 个 run 自动初筛，"
-        "不是独立 benchmark；"
-        "SOP 检索是 12 条同源手工查询，BGE Top-1 12/12、TF-IDF Top-1 6/12、Top-3 均为 12/12。"
-    )
+    if knowledge_version == "v0.7" and hybrid:
+        st.caption(
+            f"Agent 轨迹评测是作者自建的 {agent.get('cases', '—')} 个 case / {agent.get('runs', '—')} 个 run 自动初筛，不是独立 benchmark；"
+            f"SOP 检索为 12 条文档级 + 18 条 chunk 级同源查询：hybrid chunk Top-1 {hybrid.get('chunk_top1')}/{hybrid.get('chunk_n')}、"
+            f"文档 Top-1 {hybrid.get('top1')}/{hybrid.get('n')}；BGE dense chunk {dense.get('chunk_top1', '—')}/{dense.get('chunk_n', '—')}；"
+            f"cross-encoder chunk {hybrid_rerank.get('chunk_top1', '—')}/{hybrid_rerank.get('chunk_n', '—')}。"
+        )
+    else:
+        st.caption(
+            f"Agent 轨迹评测是作者自建的 {agent.get('cases', '—')} 个 case / {agent.get('runs', '—')} 个 run 自动初筛，"
+            "不是独立 benchmark；SOP 检索是 12 条同源手工查询，BGE Top-1 12/12、TF-IDF Top-1 6/12、Top-3 均为 12/12。"
+        )
     pass_ci = agent.get("task_success_rate_ci95") or {}
     if pass_ci.get("low") is not None and agent.get("task_success_rate") is not None:
         st.caption(
@@ -839,21 +881,45 @@ def _render_eval_center() -> None:
     else:
         st.info("还没有可用的评测记录。")
 
-    st.markdown("#### 知识库检索评测（v0.6 快照）")
-    if dense or lexical:
-        retrieval_table = pd.DataFrame(
-            [
-                {
-                    "后端": label,
-                    "Top-1": f"{value.get('top1', '—')}/{value.get('n', '—')}",
-                    "Top-3": f"{value.get('top3', '—')}/{value.get('n', '—')}",
-                    "MRR": value.get("mrr", "—"),
-                }
-                for label, value in (("BGE dense", dense), ("TF-IDF", lexical))
-                if value
-            ]
-        )
+    st.markdown(f"#### 知识库检索评测（{knowledge_version} 快照）")
+    if knowledge:
+        if knowledge_version == "v0.7":
+            knowledge_labels = {
+                "dense": "BGE dense",
+                "lexical": "char TF-IDF",
+                "hybrid": "Hybrid + feature rerank",
+                "hybrid_rerank": "Hybrid + BGE cross-encoder",
+            }
+            retrieval_table = pd.DataFrame(
+                [
+                    {
+                        "方法": knowledge_labels.get(key, key),
+                        "文档 Top-1": f"{value.get('top1', '—')}/{value.get('n', '—')}",
+                        "Chunk Top-1": f"{value.get('chunk_top1', '—')}/{value.get('chunk_n', '—')}",
+                        "Chunk Top-3": f"{value.get('chunk_top3', '—')}/{value.get('chunk_n', '—')}",
+                        "Chunk MRR": value.get("chunk_mrr", "—"),
+                    }
+                    for key, value in knowledge.items()
+                ]
+            )
+        else:
+            retrieval_table = pd.DataFrame(
+                [
+                    {
+                        "后端": label,
+                        "Top-1": f"{value.get('top1', '—')}/{value.get('n', '—')}",
+                        "Top-3": f"{value.get('top3', '—')}/{value.get('n', '—')}",
+                        "MRR": value.get("mrr", "—"),
+                    }
+                    for label, value in (("BGE dense", dense), ("TF-IDF", lexical))
+                    if value
+                ]
+            )
         st.dataframe(retrieval_table, hide_index=True)
+        if knowledge_version == "v0.7":
+            st.caption(
+                "Hybrid feature 权重在本轮 30 条同源回归集上校准；BGE cross-encoder 本轮没有超过 feature rerank，默认 auto 用 hybrid（模型未缓存时回退 lexical/feature）。"
+            )
     else:
         st.info("还没有可用的检索评测记录。")
 
@@ -868,6 +934,8 @@ def _render_eval_center() -> None:
     for label, path in (
         ("Agent 轨迹评测报告 v0.7（50-case）", "docs/eval_agent_report_v07.md"),
         ("Agent 轨迹评测报告", "docs/eval_agent_report.md"),
+        ("SOP 检索评测 v0.7（Dense / Hybrid / Rerank）", "docs/eval_rag_report_v07.md"),
+        ("Claim 级引用/数字核验 v0.7（10 条真实回答）", "docs/eval_claim_audit_report_v07.md"),
         ("SOP 检索评测报告", "docs/eval_knowledge_report.md"),
         ("用户预试 P1 报告", "docs/user_test_p1_review.md"),
         ("用户预试 Q1/v0.3 报告", "docs/user_test_v3_report.md"),

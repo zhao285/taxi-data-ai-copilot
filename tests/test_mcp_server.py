@@ -33,6 +33,6 @@ def test_mcp_run_sql_is_read_only():
 def test_mcp_knowledge_tool_returns_citations():
     result = _call("search_knowledge", {"query": "机场取消率怎么排查？", "top_k": 2})
     assert result["ok"] is True
-    assert result["backend"] in {"dense", "lexical"}
+    assert result["backend"] in {"dense", "lexical", "hybrid", "hybrid_rerank"}
     assert result["results"][0]["citation_id"] == "K1"
     assert "SOP" in result["results"][0]["title"]

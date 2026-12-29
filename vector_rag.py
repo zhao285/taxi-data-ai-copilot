@@ -19,6 +19,8 @@ the caller (and tests) can report it honestly.
 from __future__ import annotations
 
 import os
+import math
+import re
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -35,6 +37,9 @@ EMBEDDING_META_PATH = ROOT / "knowledge" / "knowledge_embedding_meta.json"
 
 EMBED_MODEL = "BAAI/bge-small-zh-v1.5"
 BACKEND_ENV = "TAXI_KB_EMBED_BACKEND"  # auto | dense | lexical
+RERANK_MODEL = "BAAI/bge-reranker-v2-m3-int8"
+RERANK_BACKEND_ENV = "TAXI_KB_RERANK_BACKEND"  # auto | off
+RRF_K = 60
 
 
 def _cache_dir() -> Path:
@@ -51,6 +56,18 @@ def _dense_model_cached() -> bool:
     if not cache.exists():
         return False
     return any(cache.glob("models--*bge-small-zh-v1.5*"))
+
+
+def _reranker_cached() -> bool:
+    """True only when the ONNX reranker is already in the local cache.
+
+    We never trigger a 0.5GB download on the request path; when missing, the
+    deterministic feature reranker is used instead.
+    """
+    cache = _cache_dir()
+    if not cache.exists():
+        return False
+    return any(cache.glob("models--*bge-reranker-v2-m3*"))
 
 
 def normalize_text(text: str) -> str:
@@ -136,15 +153,27 @@ def embeddings_available() -> bool:
     return CHUNKS_PATH.exists() and EMBEDDINGS_PATH.exists() and EMBEDDING_META_PATH.exists()
 
 
-def _resolve_backend(backend: str | None = None) -> Literal["dense", "lexical"]:
+def _resolve_backend(backend: str | None = None) -> Literal["dense", "lexical", "hybrid", "hybrid_rerank"]:
     requested = (backend or os.getenv(BACKEND_ENV, "auto")).lower()
     if requested in ("lexical", "tfidf"):
         return "lexical"
     if requested in ("dense", "bge", "vector"):
         return "dense"
-    # auto: only use dense if the model cache + generated embedding files exist
-    if embeddings_available() and _dense_model_cached():
-        return "dense"
+    dense_ready = embeddings_available() and _dense_model_cached()
+    if requested in ("hybrid",):
+        return "hybrid" if dense_ready else "lexical"
+    if requested in ("hybrid_rerank", "rerank"):
+        if not dense_ready:
+            return "lexical"
+        if _reranker_cached() and os.getenv(RERANK_BACKEND_ENV, "auto").lower() != "off":
+            return "hybrid_rerank"
+        return "hybrid"
+    # auto: use the tuned hybrid + feature rerank when the dense index is ready.
+    # The cross-encoder is available via backend="hybrid_rerank" (or an
+    # explicit evaluation call); it did not beat the feature reranker on the
+    # current 30-query same-source regression set, so it is not the default.
+    if dense_ready:
+        return "hybrid"
     return "lexical"
 
 
@@ -202,6 +231,14 @@ def _load_lexical_index():
 
 
 @lru_cache(maxsize=1)
+def _load_reranker():
+    os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+    return TextCrossEncoder(RERANK_MODEL, cache_dir=str(_cache_dir()))
+
+
+@lru_cache(maxsize=1)
 def load_chunks() -> list[dict[str, Any]]:
     import json
 
@@ -239,6 +276,128 @@ def _lexical_scores(query: str, top_k: int) -> list[tuple[int, float]]:
     return [(int(i), float(sims[i])) for i in order]
 
 
+def _char_bigrams(text: str) -> set[str]:
+    cleaned = re.sub(r"[^\u4e00-\u9fffA-Za-z0-9]", "", text or "")
+    if len(cleaned) < 2:
+        return set(cleaned)
+    return {cleaned[i : i + 2] for i in range(len(cleaned) - 1)}
+
+
+def _hybrid_candidates(query: str, top_k: int) -> list[dict[str, Any]]:
+    """Dense + lexical candidates fused with Reciprocal Rank Fusion (RRF)."""
+    chunks = load_chunks()
+    count = len(chunks)
+    if not count:
+        return []
+    depth = count if count <= 50 else min(count, max(int(top_k) * 4, 10))
+    dense_pairs = _dense_scores(query, depth)
+    lexical_pairs = _lexical_scores(query, depth)
+    dense_map = {idx: score for idx, score in dense_pairs}
+    lexical_map = {idx: score for idx, score in lexical_pairs}
+    dense_rank = {idx: rank for rank, (idx, _score) in enumerate(dense_pairs, start=1)}
+    lexical_rank = {idx: rank for rank, (idx, _score) in enumerate(lexical_pairs, start=1)}
+    candidates: list[dict[str, Any]] = []
+    for index in sorted(set(dense_map) | set(lexical_map)):
+        rrf = 0.0
+        if index in dense_rank:
+            rrf += 1.0 / (RRF_K + dense_rank[index])
+        if index in lexical_rank:
+            rrf += 1.0 / (RRF_K + lexical_rank[index])
+        candidates.append(
+            {
+                "index": index,
+                "chunk": chunks[index],
+                "dense_score": round(float(dense_map.get(index, 0.0)), 4),
+                "lexical_score": round(float(lexical_map.get(index, 0.0)), 4),
+                "dense_rank": dense_rank.get(index),
+                "lexical_rank": lexical_rank.get(index),
+                "rrf_score": round(rrf, 6),
+            }
+        )
+    candidates.sort(key=lambda item: (-item["rrf_score"], -item["dense_score"], item["index"]))
+    return candidates
+
+
+def _feature_rerank(query: str, candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Small deterministic second-stage scorer (used when no cross-encoder is cached).
+
+    It combines normalized dense + lexical scores with query bigram coverage
+    in the full chunk and in its title/heading.  This is a transparent feature
+    reranker, NOT a learned cross-encoder; the report names it accordingly.
+    """
+    if not candidates:
+        return []
+    query_grams = _char_bigrams(query)
+    max_dense = max((item["dense_score"] for item in candidates), default=0.0) or 1.0
+    max_lexical = max((item["lexical_score"] for item in candidates), default=0.0) or 1.0
+    for item in candidates:
+        chunk = item["chunk"]
+        full_grams = _char_bigrams(f"{chunk['title']} {chunk['heading']} {chunk['text']}")
+        heading_grams = _char_bigrams(f"{chunk['title']} {chunk['heading']}")
+        coverage = len(query_grams & full_grams) / max(1, len(query_grams))
+        heading_coverage = len(query_grams & heading_grams) / max(1, len(query_grams))
+        dense_norm = item["dense_score"] / max_dense
+        lexical_norm = item["lexical_score"] / max_lexical
+        item["feature_score"] = round(
+            0.70 * dense_norm + 0.05 * lexical_norm + 0.20 * coverage + 0.05 * heading_coverage,
+            4,
+        )
+        item["rerank_score"] = item["feature_score"]
+        item["final_score"] = item["feature_score"]
+        item["rerank_backend"] = "feature"
+    return sorted(candidates, key=lambda item: (-item["final_score"], -item["rrf_score"], item["index"]))
+
+
+def _cross_rerank(query: str, candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Cross-encoder rerank of the top hybrid candidates (BGE reranker ONNX)."""
+    if not candidates:
+        return []
+    shortlist = candidates[: min(len(candidates), 10)]
+    documents = [
+        f"{item['chunk']['title']} · {item['chunk']['heading']}\n{item['chunk']['text']}"
+        for item in shortlist
+    ]
+    scores = list(_load_reranker().rerank(query, documents))
+    for item, raw_score in zip(shortlist, scores):
+        raw = float(raw_score)
+        item["rerank_score"] = round(raw, 4)
+        item["final_score"] = round(1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, raw)))), 4)
+        item["rerank_backend"] = "cross_encoder"
+    shortlist.sort(key=lambda item: (-item["rerank_score"], -item["rrf_score"], item["index"]))
+    return shortlist
+
+
+def _make_hits(
+    candidates: list[dict[str, Any]],
+    *,
+    top_k: int,
+    backend: str,
+    rerank_backend: str | None = None,
+) -> list[dict[str, Any]]:
+    hits: list[dict[str, Any]] = []
+    for rank, item in enumerate(candidates[:top_k], start=1):
+        chunk = item["chunk"]
+        hit = {
+            "citation_id": f"K{rank}",
+            "rank": rank,
+            "score": round(float(item.get("final_score", item.get("dense_score", item.get("lexical_score", 0.0)))), 4),
+            "backend": backend,
+            "chunk_id": chunk["chunk_id"],
+            "doc_id": chunk["doc_id"],
+            "source": chunk["source"],
+            "title": chunk["title"],
+            "heading": chunk["heading"],
+            "text": chunk["text"],
+        }
+        for key in ("dense_score", "lexical_score", "dense_rank", "lexical_rank", "rrf_score", "rerank_score", "feature_score", "rerank_backend"):
+            if key in item:
+                hit[key] = item[key]
+        if rerank_backend is not None:
+            hit["rerank_backend"] = rerank_backend
+        hits.append(hit)
+    return hits
+
+
 def index_info() -> dict[str, Any]:
     """Small, JSON-serialisable description of the active knowledge index."""
     chunks = load_chunks()
@@ -258,6 +417,9 @@ def index_info() -> dict[str, Any]:
         "embedding_model": meta.get("model", EMBED_MODEL),
         "embedding_dim": meta.get("dim"),
         "dense_index_ready": embeddings_available() and _dense_model_cached(),
+        "reranker_model": RERANK_MODEL,
+        "reranker_cached": _reranker_cached(),
+        "rrf_k": RRF_K,
         "cache_dir": str(_cache_dir()),
     }
 
@@ -277,6 +439,21 @@ def search_knowledge(
     if not chunks:
         return []
     chosen = _resolve_backend(backend)
+    if chosen in ("hybrid", "hybrid_rerank"):
+        candidates = _hybrid_candidates(q, top_k)
+        if chosen == "hybrid_rerank":
+            if _reranker_cached() and os.getenv(RERANK_BACKEND_ENV, "auto").lower() != "off":
+                try:
+                    candidates = _cross_rerank(q, candidates)
+                except Exception:
+                    candidates = _feature_rerank(q, candidates)
+                    chosen = "hybrid_rerank"
+            else:
+                candidates = _feature_rerank(q, candidates)
+                chosen = "hybrid"
+        else:
+            candidates = _feature_rerank(q, candidates)
+        return _make_hits(candidates, top_k=top_k, backend=chosen)
     try:
         pairs = _dense_scores(q, top_k) if chosen == "dense" else _lexical_scores(q, top_k)
     except Exception:
@@ -285,36 +462,33 @@ def search_knowledge(
             pairs = _lexical_scores(q, top_k)
         else:
             raise
-    hits: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     for rank, (index, score) in enumerate(pairs, start=1):
         chunk = chunks[int(index)]
-        hits.append(
+        candidates.append(
             {
-                "citation_id": f"K{rank}",
-                "rank": rank,
-                "score": round(float(score), 4),
-                "backend": chosen,
-                "chunk_id": chunk["chunk_id"],
-                "doc_id": chunk["doc_id"],
-                "source": chunk["source"],
-                "title": chunk["title"],
-                "heading": chunk["heading"],
-                "text": chunk["text"],
+                "index": int(index),
+                "chunk": chunk,
+                "dense_score": round(float(score), 4) if chosen == "dense" else 0.0,
+                "lexical_score": round(float(score), 4) if chosen == "lexical" else 0.0,
+                "final_score": round(float(score), 4),
             }
         )
-    return hits
+    return _make_hits(candidates, top_k=top_k, backend=chosen)
 
 
 def format_knowledge_context(hits: list[dict[str, Any]]) -> str:
     """Format vector hits as a prompt block with explicit [K#] citations."""
     if not hits:
         return ""
-    lines = ["【知识库参考：运营 SOP（向量检索；不是数据结果）】"]
+    backend = hits[0].get("backend", "retrieval")
+    lines = [f"【知识库参考：运营 SOP（{backend} 检索；不是数据结果）】"]
     for hit in hits:
         lines.append(f"[{hit['citation_id']}] 《{hit['title']}》·{hit['heading']}：{hit['text']}")
     lines.append(
         "使用规则：知识库只提供分析流程和口径提醒；数据事实仍须由 run_sql 获取。"
         "如果你采用了其中某条 SOP，请在对应句子末尾标注其编号（如 [K1]）；"
+        "每条独立建议/口径句分别标注，不要只在段末堆一个编号；"
         "没有采用就不要硬标。不要编造未在知识库/工具结果中出现的内容。"
     )
     return "\n".join(lines)

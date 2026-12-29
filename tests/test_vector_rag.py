@@ -42,3 +42,36 @@ def test_knowledge_context_has_citation_rules():
     assert "[K1]" in context and "[K2]" in context
     assert "不是数据结果" in context
     assert "run_sql" in context
+
+
+@pytest.mark.skipif(not vector_rag.index_info()["dense_index_ready"], reason="dense index not available")
+def test_hybrid_retrieval_exposes_fusion_fields_and_keeps_top_doc():
+    hits = vector_rag.search_knowledge("机场订单取消率偏高，应该按什么顺序排查？", top_k=3, backend="hybrid")
+    assert len(hits) == 3
+    assert [h["citation_id"] for h in hits] == ["K1", "K2", "K3"]
+    assert hits[0]["backend"] == "hybrid"
+    assert hits[0]["doc_id"] == "02_机场订单分析"
+    assert any(hit["chunk_id"] == "02_机场订单分析__02" for hit in hits)
+    assert hits[0]["rerank_backend"] == "feature"
+    assert 0 <= hits[0]["rrf_score"] <= 1
+    assert 0 <= hits[0]["dense_score"] <= 1
+    assert hits[0]["score"] == hits[0]["feature_score"]
+
+
+@pytest.mark.skipif(
+    not (vector_rag.index_info()["dense_index_ready"] and vector_rag.index_info()["reranker_cached"]),
+    reason="dense index or reranker model is not cached",
+)
+def test_cross_encoder_rerank_is_optional_and_reports_backend():
+    hits = vector_rag.search_knowledge("机场订单取消率偏高，应该按什么顺序排查？", top_k=3, backend="hybrid_rerank")
+    assert hits[0]["backend"] == "hybrid_rerank"
+    assert hits[0]["rerank_backend"] == "cross_encoder"
+    assert "rerank_score" in hits[0]
+    assert hits[0]["doc_id"] == "02_机场订单分析"
+
+
+def test_index_info_reports_optional_reranker_and_default_choice():
+    info = vector_rag.index_info()
+    assert info["reranker_model"] == "BAAI/bge-reranker-v2-m3-int8"
+    assert "reranker_cached" in info
+    assert info["active_backend"] in {"hybrid", "hybrid_rerank", "lexical", "dense"}

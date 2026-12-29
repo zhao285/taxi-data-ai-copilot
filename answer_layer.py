@@ -101,8 +101,8 @@ def _strip_date_tokens(text: str) -> str:
     return text
 
 
-def _derived_numbers(values: list[float]) -> list[float]:
-    """Candidate derived values (ratio, sum, average, percent-point step).
+def _derived_numbers(values: list[float], *, context_values: list[float] | None = None) -> list[float]:
+    """Candidate derived values (ratio, sum, percent-point step).
 
     Example: a correct answer may say "晴天订单量约为雨天的 2.6 倍" or
     "合计 305 单"; both are legitimate transformations of returned cells.
@@ -110,16 +110,22 @@ def _derived_numbers(values: list[float]) -> list[float]:
     not a semantic verification.
     """
     unique = sorted({float(v) for v in values if math.isfinite(float(v))})
+    all_unique = sorted({*unique, *[float(v) for v in (context_values or []) if math.isfinite(float(v))]})
     derived: set[float] = set()
     for value in unique:
         if value != 0:
             derived.add(100.0 / value)
             derived.add(value / 100.0)
+    # Differences may combine a result value with a number from the question
+    # (e.g. 50% - 9% = 41 percentage points).
+    for index, left in enumerate(all_unique):
+        for right in all_unique[index + 1 :]:
+            derived.add(abs(left - right))
+    # Sums/ratios only from actual SQL result values, not from every number
+    # mentioned in SOP text (avoids accidental matches like (30+9)/2=19.5).
     for index, left in enumerate(unique):
         for right in unique[index + 1 :]:
             derived.add(left + right)
-            derived.add(abs(left - right))
-            derived.add((left + right) / 2)
             if right:
                 derived.add(left / right)
             if left:
@@ -172,7 +178,7 @@ def _find_ungrounded_numbers(
                 allowed += extract_numbers(" ".join(series.dropna().astype(str).tolist()))
         allowed += extract_numbers(" ".join(map(str, result.columns)))
     allowed += numeric_values
-    allowed += _derived_numbers(numeric_values + allowed)
+    allowed += _derived_numbers(numeric_values, context_values=allowed)
     allowed += [float(i) for i in range(11)]
 
     stripped_answer = _strip_date_tokens(answer)

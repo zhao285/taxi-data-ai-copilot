@@ -213,6 +213,9 @@ def summarize_run(result: dict[str, Any]) -> dict[str, Any]:
         "memory_saved": result.get("memory_saved", False),
         "engine": result.get("engine"),
         "workflow_trace": result.get("workflow_trace", []),
+        "claim_audit": {
+            k: v for k, v in (result.get("claim_audit") or {}).items() if k != "claims"
+        } or None,
     }
 
 

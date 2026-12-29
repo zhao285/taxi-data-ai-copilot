@@ -1,0 +1,20 @@
+[
+  {"id": "R01", "query": "什么情况下应该先看取消率诊断？", "expected_chunk_ids": ["01_取消率诊断__01"], "acceptable_docs": ["01_取消率诊断"]},
+  {"id": "R02", "query": "取消率排查的先后顺序是什么？", "expected_chunk_ids": ["01_取消率诊断__02"], "acceptable_docs": ["01_取消率诊断"]},
+  {"id": "R03", "query": "订单少于30单的组合能当结论吗？", "expected_chunk_ids": ["01_取消率诊断__03"], "acceptable_docs": ["01_取消率诊断"]},
+  {"id": "R04", "query": "为什么不能证明取消的因果或承诺收益？", "expected_chunk_ids": ["01_取消率诊断__04"], "acceptable_docs": ["01_取消率诊断"]},
+  {"id": "R05", "query": "机场订单量和成交均价应该怎么算才对？", "expected_chunk_ids": ["02_机场订单分析__01"], "acceptable_docs": ["02_机场订单分析"]},
+  {"id": "R06", "query": "机场运营诊断按什么路径查？", "expected_chunk_ids": ["02_机场订单分析__02"], "acceptable_docs": ["02_机场订单分析"]},
+  {"id": "R07", "query": "机场订单量最大的时段一定是取消率最高时段吗？", "expected_chunk_ids": ["02_机场订单分析__03"], "acceptable_docs": ["02_机场订单分析"]},
+  {"id": "R08", "query": "机场晚高峰可以试哪些运力措施？", "expected_chunk_ids": ["02_机场订单分析__04"], "acceptable_docs": ["02_机场订单分析"]},
+  {"id": "R09", "query": "这个数据有平台收入字段吗？收入怎么近似？", "expected_chunk_ids": ["03_收入与客单价__01"], "acceptable_docs": ["03_收入与客单价"]},
+  {"id": "R10", "query": "哪个车型成交均价最高，为什么还要给订单量和取消率？", "expected_chunk_ids": ["03_收入与客单价__02"], "acceptable_docs": ["03_收入与客单价"]},
+  {"id": "R11", "query": "怎么拆解客单价差异，能直接建议涨价吗？", "expected_chunk_ids": ["03_收入与客单价__03"], "acceptable_docs": ["03_收入与客单价"]},
+  {"id": "R12", "query": "weather和road_ice能当成同一个字段吗？", "expected_chunk_ids": ["04_天气与道路结冰__01"], "acceptable_docs": ["04_天气与道路结冰"]},
+  {"id": "R13", "query": "天气和结冰同时出现时应该怎么设置对照？", "expected_chunk_ids": ["04_天气与道路结冰__02"], "acceptable_docs": ["04_天气与道路结冰"]},
+  {"id": "R14", "query": "天气和取消率相关就能说天气导致取消吗？", "expected_chunk_ids": ["04_天气与道路结冰__03"], "acceptable_docs": ["04_天气与道路结冰"]},
+  {"id": "R15", "query": "这份数据是真实的吗？能回答昨天的数据吗？", "expected_chunk_ids": ["05_数据边界与回答规范__01"], "acceptable_docs": ["05_数据边界与回答规范"]},
+  {"id": "R16", "query": "取消订单的price和duration是空值吗？写SQL有什么限制？", "expected_chunk_ids": ["05_数据边界与回答规范__02"], "acceptable_docs": ["05_数据边界与回答规范"]},
+  {"id": "R17", "query": "回答里引用SOP的格式有什么要求？", "expected_chunk_ids": ["05_数据边界与回答规范__03"], "acceptable_docs": ["05_数据边界与回答规范"]},
+  {"id": "R18", "query": "用户问“那快车呢”时，能不能沿用上一轮数字？", "expected_chunk_ids": ["05_数据边界与回答规范__04"], "acceptable_docs": ["05_数据边界与回答规范"]}
+]

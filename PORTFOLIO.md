@@ -10,13 +10,14 @@
 | 维度 | 结果 |
 |---|---|
 | Agent 轨迹评测 | v0.7 自建 **50 个 case / 54 个 run、6 类**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；自动初筛 **50/50** 通过；有数据 run grounded 1.0；平均 3.98 步、2.91 次工具调用、6.45 s；作者自建，不是独立 benchmark |
-| SOP 检索评测 | 12 条同源手工查询：BGE dense Top-1 **12/12**，TF-IDF Top-1 6/12；Top-3 均为 12/12 |
-| 测试与 CI | **82 个 pytest** 用例通过；GitHub Actions 自动运行 |
+| SOP 检索评测 | 12 条文档级 + 18 条 chunk 级作者同源查询：BGE dense chunk Top-1 17/18；**Hybrid（RRF + feature rerank）chunk 18/18、MRR 1.0，文档 12/12**；BGE cross-encoder 对比 17/18、doc 9/12，未超过 hybrid，不默认 |
+| 测试与 CI | **90 个 pytest** 用例通过；GitHub Actions 自动运行 |
 | 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
 | 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
 | 交互产品化 | 8 个场景 / **42 个问题**的问题库（含边界与安全题）、随机来一题、回答后 3 个动态追问；6 个视图工作台（总览 / 对话 / 简报 / What-if / 对比 / 评测中心） |
 | 分析与决策 | 近 7 天 KPI 与异常雷达、自动图表、一键简报、静态 What-if 试算；默认机场 18–23 点特惠车基线 17.11% 取消率（13/76 单，Wilson 95% CI 10.28%–27.10%） |
 | 统计与不确定性 | 取消率 Wilson 95% CI（总览/风险卡/简报/What-if 基线）；What-if 1000 次 bootstrap：目标 12% 时少取消点估计 4 单、95% 区间 0–11 单；明确“非因果/非收益承诺”；未做多重比较校正的边界说明 |
+| RAG / 引用核验 | SOP 检索：BGE dense + char TF-IDF → RRF → feature rerank；回答端句级 claim 审计：10 条回答 143 claims、94/94 数字 claim 有据、46 引用 claim、5 弱引用、0 无效引用、28/48 建议句未逐句引用 |
 | 用户研究 | 手机可用的应用内匿名测评：同意/背景 → 任务说明 → 顶部引导的 4 步任务 → 7 题 Likert + 4 题理解检查 → 管理员后台看人数/评分/行为并导出；事件写入本地 SQLite |
 
 ## 技术链路
@@ -24,15 +25,15 @@
 ```mermaid
 flowchart LR
     Q[口语化问题] --> M[SQLite 3 轮记忆]
-    M --> K[15 张指标卡 + 5 篇 SOP / BGE + FAISS]
+    M --> K[15 张指标卡 + 5 篇 SOP / BGE + TF-IDF → RRF/rerank]
     K --> A[LangGraph 五节点 · Tool-calling Agent]
     A -->|只读 SQL · 6 步 / 8 次工具预算| D[(SQLite 模拟订单 5,000 条)]
     D --> A
-    A --> V[数字核验 + 引用编号核对]
+    A --> V[数字核验 + 引用核对 + Claim 级审计]
     V --> P[带依据的回答 / 会话持久化]
 ```
 
-**核心技术点**：LangGraph；DeepSeek Tool Calling；BGE/FAISS 向量 RAG；SQLite 多轮记忆；FastAPI/SSE；MCP；Docker Compose；pytest。
+**核心技术点**：LangGraph；DeepSeek Tool Calling；BGE/FAISS + Hybrid RRF / reranker RAG；SQLite 多轮记忆；FastAPI/SSE；MCP；Docker Compose；pytest；Wilson/bootstrap；claim 级引用审计。
 
 ## 证据导航
 
@@ -42,6 +43,9 @@ flowchart LR
 - [v0.7 50-case Agent 评测报告](docs/eval_agent_report_v07.md)：50 个 case / 54 个 run，自动初筛 50/50；含失败类型、分类通过率、数据边界
 - [v0.7 评测迭代记录](docs/eval_agent_v07_iteration.md)：基线 39/50 → 修复 grounded 误报、取数阈值、最后一步收尾 → 50/50
 - [v0.7 统计严谨性说明](docs/v0.7_statistics.md)：Wilson 区间、bootstrap What-if、样本量护栏与不承诺边界
+- [v0.7 RAG 与 Claim 级核验说明](docs/v0.7_rag_claim_audit.md)：Hybrid RRF、feature/cross-encoder reranker、句级审计与边界
+- [v0.7 SOP 检索评测报告](docs/eval_rag_report_v07.md)：Dense / Lexical / Hybrid / Cross-encoder 对比
+- [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)：10 条真实回答的 claim 审计
 - [v0.6 Agent 轨迹评测报告](docs/eval_agent_report.md)：7 个 case / 8 个 run，7/7（历史快照）
 - [SOP 检索评测报告](docs/eval_knowledge_report.md)：BGE vs TF-IDF，12 条同源手工查询
 - [v0.6 发布说明](docs/v0.6_release_notes.md)：功能、指标、限制与迭代记录
