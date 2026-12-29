@@ -20,9 +20,9 @@
 2. **评测驱动**：50-case / 54-run 自动初筛（查数、分组对比、多步诊断、边界澄清、安全隐私、多轮记忆），初始 39/50；按失败类型修了日期/区间/派生数字的 grounded 误报、最后一步强制收尾、因果题强制查数，最终 50/50（一次运行）。我也明确说这是作者自建自动初筛，不是独立准确率；50/50 的 Wilson 95% CI 是 92.9%–100%。
 3. **统计严谨性**：给取消率加 Wilson 95% CI；给 What-if 加 1000 次 bootstrap，默认场景“少取消 4 单”的 95% 区间是 0–11 单，明确不包含目标可实现性、成本或因果效应；异常雷达注明 54 个细分未做多重比较校正。
 4. **RAG 与核验**：BGE dense + char TF-IDF → RRF → feature rerank；在 12 条文档级 + 18 条 chunk 级同源 query 上把 chunk Top-1 从 17/18 提到 18/18。BGE cross-encoder 对比没有超过 feature rerank，所以我**没有把它强行设为默认**。回答端做句级 claim 审计，发现 17/34 条建议句没标引用；强化 prompt 后 12/37，再加一次受校验的引用修复 pass，降到 1/31。
-5. **工程交付**：API 契约对齐 v0.7（`claim_audit`、`citation_repair`、hybrid 元数据）、`/ready` 就绪检查、Docker healthcheck、离线 `smoke_check.py`、CI 冒烟、OpenAPI v0.7、故障矩阵/回滚清单；最终 102 个 pytest。
+5. **工程交付**：API 契约对齐 v0.7（`claim_audit`、`citation_repair`、hybrid 元数据）、`/ready` 就绪检查、Docker v0.7 重建后 api/ui healthy + 容器内 smoke 20/20、离线 `smoke_check.py`、CI 冒烟、OpenAPI v0.7、故障矩阵/回滚清单；最终 102 个 pytest。
 
-**R（结果/反思）**：我能讲清楚项目“哪里可信、哪里不可信”：50/50 不是 100% 准确率；hybrid 权重是同源回归集上调的；claim 审计是启发式词面核对，不是 NLI；Docker v0.7 本轮未重新 build。这些边界本身是工程质量的一部分。
+**R（结果/反思）**：我能讲清楚项目“哪里可信、哪里不可信”：50/50 不是 100% 准确率；hybrid 权重是同源回归集上调的；claim 审计是启发式词面核对，不是 NLI；容器内未缓存 cross-encoder，auto 走 feature rerank。这些边界本身是工程质量的一部分。
 
 ## 3. 四个可展开的小故事
 
@@ -77,7 +77,7 @@
 > SQL 只允许单条 SELECT/CTE、只读 SQLite 连接、仅 rides 表、拒绝写操作并限制最多 100 行；数字用工具结果和各口径文本做 grounded 校验；最后一步强制收口，防复杂题耗尽步数。
 
 ### Q7：工程上做过什么可靠性？
-> 对齐了 API 契约的版本和字段漂移；加 `/ready` 检查 DB 行数、SOP chunks 和检索后端；CI 跑 pytest + 离线 smoke；真实启动 uvicorn 验证 200 和一轮真实 API 返回 `claim_audit`；写故障矩阵和回滚清单。Docker v0.6 曾实测 healthy，v0.7 由于本轮机器没有 Docker daemon 没重建，这点我会如实说。
+> 对齐了 API 契约的版本和字段漂移；加 `/ready` 检查 DB 行数、SOP chunks 和检索后端；CI 跑 pytest + 离线 smoke；真实启动 uvicorn 验证 200 和一轮真实 API 返回 `claim_audit`；写故障矩阵和回滚清单。Docker v0.7 重建后 api/ui 都 healthy，容器里也跑了 smoke 20/20；但容器数据卷和宿主机用户测数据是分开的，当前公网仍走宿主机服务，这点我会讲清楚。
 
 ### Q8：如果真上线到运营，最大差距是什么？
 > 真实数据接入与权限、成本和供给数据、A/B 实验设计、多租户/鉴权/限流、监控告警、更多独立评测和人工审核。现在只是个人模拟数据作品集，不声称生产级。
@@ -94,7 +94,7 @@
 | cross-encoder 没用 | 在这组小样本上没有超过 feature rerank，所以不默认，保留可选 |
 | claim 引用全部被验证 | 句级启发式审计；弱引用 8 条，需语义/人工抽检 |
 | What-if 能省多少钱 | 静态情景，点估计 4 单 / ¥225.8；bootstrap 95% 区间 0–11 单 / ¥0–¥625.5；非因果、非承诺 |
-| 生产级高可用 | 本地演示：SQLite + 单进程；无鉴权/限流/HA；Docker v0.7 待重建复核 |
+| 生产级高可用 | 本地演示：SQLite + 单进程；无鉴权/限流/HA；Docker 单机 Compose 已验证，但不是高可用 |
 
 ## 6. 证据索引
 

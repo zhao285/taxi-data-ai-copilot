@@ -25,7 +25,7 @@
 - 展开依据后仍可查看 SQL、表格、指标卡或柱状图；
 - 用 12 道基础题 + 19 道口语化/多步/歧义题做评测；后者 v0.2 的总任务成功率为 19/19。
 
-**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + Hybrid BGE/FAISS + TF-IDF SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。另支持 `?test=1` 应用内用户测评与 `?admin=1` 管理员后台；公共链接通过临时隧道（NPort）暴露。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；不是生产级部署。API 已对齐 v0.7.0 契约、`/ready`、离线 smoke 与 OpenAPI v0.7。Docker 的 v0.6 构建与 compose up 曾实测；v0.7 本轮未重新 build（本机 Docker daemon 不可用），需在有 Docker 的机器上重建复核。**
+**当前阶段：本地可跑的 v0.7 工作台（6 个视图：运营总览 / 对话分析 / 一键简报 / What-if 试算 / 对比 / 评测中心；底层为 LangGraph + Tool-calling Agent + 指标卡 TF-IDF RAG + Hybrid BGE/FAISS + TF-IDF SOP RAG + 多轮记忆 + SSE + MCP + 评测 + 测试）。另支持 `?test=1` 应用内用户测评与 `?admin=1` 管理员后台；公共链接通过临时隧道（NPort）暴露。主项目仍是模拟数据；真实出租车数据是独立试点，见下。向量索引是本地 FAISS 文件，不是向量数据库服务；不是生产级部署。API 已对齐 v0.7.0 契约、`/ready`、离线 smoke 与 OpenAPI v0.7。Docker v0.7 已在本机重建并实测 api/ui healthy、容器内 smoke 20/20；容器数据卷与宿主机用户测数据分开，公网仍走宿主机服务。**
 
 ## 真实数据试点（独立；不是网约车，也不是当前数据）
 
@@ -80,7 +80,7 @@ persist（回答写回 SQLite 会话记忆）
 - **Agent 轨迹评测**（`eval_agent.py`）：v0.6 的 7-case / 8-run 回归集扩为 v0.7 的 **50 个 case / 54 个 run、6 个类别**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；2026-12-30 自动初筛 **50/50 通过**、有数据 run grounded 1.0、平均 3.98 步 / 2.91 次工具 / 6.45 秒；**作者自建自动初筛，不是独立 benchmark；规则通过不等于语义正确**。详见 [50-case 评测报告](docs/eval_agent_report_v07.md) 与 [评测迭代记录](docs/eval_agent_v07_iteration.md)；
 - **SOP 检索评测**（`eval_knowledge.py`）：12 条同源手工查询上 BGE dense Top-1 **12/12**、TF-IDF **6/12**（Top-3 都是 12/12）；不是独立 benchmark；
 - **MCP server**（`mcp_server.py`）：`search_metric_guidance`、`search_knowledge`、`run_sql` 三个 tools，stdio；可被 Claude Desktop/Cursor 等 MCP 客户端直接使用；
-- **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**本机已实测 `docker compose build` + `up -d`，两个容器均 healthy**；因本机网络直连 Docker Hub 超时，默认基础镜像改用 `docker.1ms.run/library/python:3.13-slim`、apt 用清华源，BGE 模型在构建阶段预热成功。
+- **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**v0.7 已重建并实测 `docker compose build` + `up -d`，api/ui 均 healthy；容器内 `smoke_check.py` 20/20、`/ready` 200**；容器只预热 BGE 小模型、未缓存 cross-encoder（auto 走 hybrid + feature rerank）；因本机网络直连 Docker Hub 超时，默认基础镜像改用 `docker.1ms.run/library/python:3.13-slim`、apt 用清华源。
 
 完整的产品价值、指标与限制：[v0.6 发布说明](docs/v0.6_release_notes.md)；技术讲解：[v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)。
 
@@ -138,7 +138,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - `api.py`：`/health`（liveness）、`/ready`（就绪：SQLite 行数 + SOP chunks）、`/api/v1/ask`、`/api/v1/agent/ask`、`/api/v1/agent/stream`、`/api/v1/agent/workflow`、`/api/v1/knowledge/search`、`/api/v1/sessions/{id}`、`/api/v1/metrics/search`、`/api/v1/feedback`、`/api/v1/feedback/stats`；v0.7 响应模型暴露 claim 审计、引用修复与 hybrid rerank 元数据；
 - `graph_workflow.py`：v0.6 LangGraph 五节点编排；`session_store.py`：SQLite 多轮记忆；`vector_rag.py`：BGE dense + char TF-IDF → RRF → feature rerank（可选 BGE cross-encoder）SOP 检索、citation；`knowledge/playbooks/`：5 篇 SOP；
 - `agent.py`：Tool-calling Agent loop（6 步/8 次工具默认预算）、指标检索/RAG、只读 SQL 工具、trace、全结果表 grounded 校验；`agent_app.py`：带 42 题场景问题库、动态追问的 Streamlit 演示页；
-- `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付（v0.7 镜像本轮未重建）；`eval_agent.py` / `eval_rag_v07.py`：轨迹与检索评测；`smoke_check.py`：不调用 LLM 的离线发布冒烟；
+- `mcp_server.py`：stdio MCP server；`Dockerfile` / `docker-compose.yml`：容器化交付（v0.7 已重建并实测 api/ui healthy）；`eval_agent.py` / `eval_rag_v07.py`：轨迹与检索评测；`smoke_check.py`：不调用 LLM 的离线发布冒烟；
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
@@ -441,6 +441,7 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.7 RAG 与 Claim 级核验：Hybrid / reranker / 句级审计](docs/v0.7_rag_claim_audit.md)
 - [v0.7 工程可靠性与交付：API 契约 / 就绪探针 / 冒烟 / 故障矩阵](docs/v0.7_engineering_delivery.md)
 - [v0.7 面试讲解稿：30 秒 / 2 分钟 / 高频追问](docs/interview_project_story_v07.md)
+- [v0.7 简历 bullet / 1 分钟自我介绍 / 投递速查](docs/resume_bullets_v07.md)
 - [v0.7 OpenAPI 快照](docs/openapi_v0.7.json)
 - [v0.7 SOP 检索评测报告](docs/eval_rag_report_v07.md)（Dense vs Lexical vs Hybrid vs Cross-encoder）
 - [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)（10 条真实回答、124 条 claim；未标引用建议句 17/34 → 1/31）
@@ -474,7 +475,7 @@ taxi-data-ai-copilot/
 ├─ build_knowledge_index.py       # v0.6 SOP 分块与 embedding 构建
 ├─ knowledge/playbooks/           # v0.6 5 篇运营 SOP（18 个 chunks）
 ├─ mcp_server.py                  # v0.6 MCP server（3 tools, stdio）
-├─ Dockerfile / docker-compose.yml# v0.6 容器化（本机实测 api/ui healthy）
+├─ Dockerfile / docker-compose.yml# v0.7 容器化（本机重建实测 api/ui healthy + 容器内 smoke）
 ├─ agent_app.py                   # v0.7 可连续追问的 Agent 演示页（问题库/动态追问/记忆/引用/轨迹）
 ├─ question_library.py            # v0.7 42 题场景问题库 + 动态追问规则
 ├─ analytics.py                   # v0.7 只读分析：KPI/异常雷达/趋势/What-if 计算
@@ -546,6 +547,7 @@ taxi-data-ai-copilot/
 │  ├─ v0.7_rag_claim_audit.md
 │  ├─ v0.7_engineering_delivery.md
 │  ├─ interview_project_story_v07.md
+│  ├─ resume_bullets_v07.md
 │  ├─ eval_agent_v07_iteration.md
 │  ├─ v0.7_statistics.md
 │  ├─ eval_agent_v07_baseline.json / eval_agent_report_v07_baseline.md
@@ -576,13 +578,13 @@ taxi-data-ai-copilot/
 
 - 仅支持单表、模拟数据；v0.7 有指标卡检索 + Hybrid（BGE/FAISS + TF-IDF + feature rerank）+ 单 Agent + 句级 claim 审计，不是多智能体、向量数据库服务或生产级 MCP 平台；v0.7 工作台是本地 Streamlit 单机应用，不是生产系统；
 - 多轮记忆保存在本地 SQLite（最近 3 轮）；没有跨设备同步/用户画像/长期知识沉淀；SSE 是步骤级事件，不是 token 级流；
-- Docker v0.6 曾在本机实测 build/up，api/ui 均 healthy；v0.7 本轮没有重新 build（本机 Docker daemon 不可用），要在有 Docker 的机器上重建后复核；默认使用 `docker.1ms.run` 基础镜像、清华 apt 与 pip 源（Docker Hub 直连在此网络超时）；BGE 模型已在构建阶段预热成功，换机器若无模型缓存会自动用 lexical fallback；
+- Docker v0.7 已在本机重建并实测 `docker compose up -d`：api/ui 均 healthy、容器内 smoke 20/20、`/ready` 200；容器内只预热 BGE 小模型、未缓存 cross-encoder（auto 走 hybrid + feature rerank）；默认使用 `docker.1ms.run` 基础镜像、清华 apt 与 pip 源（Docker Hub 直连在此网络超时）；BGE 模型已在构建阶段预热成功，换机器若无模型缓存会自动用 lexical fallback；
 - Agent 默认 6 步/8 次工具调用；模型偶尔会少于预期地调用工具，已有“必须检索+至少一条只读 SQL”的提醒/强制兜底；数字核验只标记未在 SQL 结果中出现的数字，不会自动改写答案；
 - 指标卡检索是 19 条同源手工回归集（不是独立基准；v0.4 快照 Top-1 16/19、Top-3 19/19）；SOP 检索是 12 条文档级 + 18 条 chunk 级同源回归集（hybrid chunk Top-1 18/18，但权重是在该集校准的）；
 - 已有 12 条基础评测 + 19 条口语化/歧义评测，样本仍小；Q1 后的 C16/C18 行为变化已单独记录，历史 19 题快照不能与当前新口径直接混算；
 - 可追溯历史预试仍只有 P1 12 条 + Q1 12 条（2 位匿名参与者，24 条记录），不是完整用户研究；v0.7 应用内匿名测评进行中（截至 2026-12-30 约 8 人开始 / 4 人提交，样本仍小）；
 - 只有临时 NPort 公网链接，不是生产部署；API 只绑本机，没有鉴权、限流、租户权限与 HA；feedback/请求日志为本地文件，不是生产监控；
-- 下一步：继续收集 v0.7 应用内测评（`?test=1` / `?admin=1`），在有 Docker 的机器上重建 v0.7 镜像并复核 `/ready`，对 8 条弱引用做语义/人工抽检，再考虑 token 级流式或生产部署。
+- 下一步：继续收集 v0.7 应用内测评（`?test=1` / `?admin=1`），对 8 条弱引用做语义/人工抽检，再考虑 token 级流式或生产部署。
 
 ## 声明
 

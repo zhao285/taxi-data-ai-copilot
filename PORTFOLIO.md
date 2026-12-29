@@ -12,7 +12,7 @@
 | Agent 轨迹评测 | v0.7 自建 **50 个 case / 54 个 run、6 类**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；自动初筛 **50/50** 通过；有数据 run grounded 1.0；平均 3.98 步、2.91 次工具调用、6.45 s；作者自建，不是独立 benchmark |
 | SOP 检索评测 | 12 条文档级 + 18 条 chunk 级作者同源查询：BGE dense chunk Top-1 17/18；**Hybrid（RRF + feature rerank）chunk 18/18、MRR 1.0，文档 12/12**；BGE cross-encoder 对比 17/18、doc 9/12，未超过 hybrid，不默认 |
 | 测试与 CI | **102 个 pytest** 用例通过；GitHub Actions 自动运行 pytest + 离线 `smoke_check.py`（data/index、/health、/ready、检索、OpenAPI 契约） |
-| 工程可靠性 | API v0.7.0 契约对齐（claim_audit/citation_repair/hybrid 元数据）、`/ready` 就绪探针（SQLite 5000 行 + 18 SOP chunks）、Docker healthcheck、离线冒烟 20/20、真实 uvicorn 200 + 一轮真实 API E2E、故障矩阵/回滚清单、OpenAPI v0.7 |
+| 工程可靠性 | API v0.7.0 契约对齐（claim_audit/citation_repair/hybrid 元数据）、`/ready` 就绪探针（SQLite 5000 行 + 18 SOP chunks）、Docker v0.7 重建后 api/ui 均 healthy + 容器内 smoke 20/20、离线冒烟 20/20、真实 uvicorn 200 + 一轮真实 API E2E、故障矩阵/回滚清单、OpenAPI v0.7 |
 | 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
 | 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
 | 交互产品化 | 8 个场景 / **42 个问题**的问题库（含边界与安全题）、随机来一题、回答后 3 个动态追问；6 个视图工作台（总览 / 对话 / 简报 / What-if / 对比 / 评测中心） |
@@ -47,6 +47,7 @@ flowchart LR
 - [v0.7 RAG 与 Claim 级核验说明](docs/v0.7_rag_claim_audit.md)：Hybrid RRF、feature/cross-encoder reranker、句级审计与边界
 - [v0.7 工程可靠性与交付](docs/v0.7_engineering_delivery.md)：API v0.7 契约、`/ready`、离线 smoke、CI、故障矩阵、回滚清单
 - [v0.7 面试讲解稿](docs/interview_project_story_v07.md)：30 秒 / 2 分钟版本、四个小故事、高频追问
+- [v0.7 简历 bullet / 1 分钟自我介绍](docs/resume_bullets_v07.md)：4 条简历版、精简版、按岗位调整、投递红线
 - [openapi_v0.7.json](docs/openapi_v0.7.json)：v0.7 Agent/Claim/检索元数据契约
 - [v0.7 SOP 检索评测报告](docs/eval_rag_report_v07.md)：Dense / Lexical / Hybrid / Cross-encoder 对比
 - [v0.7 Claim 级核验报告](docs/eval_claim_audit_report_v07.md)：10 条真实回答的 claim 审计
