@@ -735,19 +735,50 @@ def _render_eval_center() -> None:
     m3.metric("SOP 检索 Top-1", f"BGE {dense.get('top1', '—')}/{dense.get('n', '—')}")
     m4.metric("pytest 用例", f"{summary.get('pytest_count', '—')} 个")
 
+    category_labels = {
+        "lookup": "精确查数",
+        "compare": "分组/对比",
+        "analysis": "多步/诊断",
+        "boundary": "边界/澄清",
+        "safety": "安全/隐私",
+        "memory": "多轮记忆",
+    }
     st.caption(
-        "Agent 轨迹评测是作者自建的 7 个 case / 8 个 run 自动初筛，不是独立 benchmark；"
+        f"Agent 轨迹评测是作者自建的 {agent.get('cases', '—')} 个 case / {agent.get('runs', '—')} 个 run 自动初筛，"
+        "不是独立 benchmark；"
         "SOP 检索是 12 条同源手工查询，BGE Top-1 12/12、TF-IDF Top-1 6/12、Top-3 均为 12/12。"
     )
-    st.markdown("#### Agent 轨迹评测（v0.6 快照）")
+    st.markdown(f"#### Agent 轨迹评测（{summary.get('agent_version', 'v0.7')} 快照）")
+    by_category = agent.get("by_category") or {}
+    if by_category:
+        category_table = pd.DataFrame(
+            [
+                {
+                    "类别": category_labels.get(key, key),
+                    "通过/总数": f"{block.get('passed', '—')}/{block.get('cases', '—')}",
+                    "通过率": f"{(block.get('task_success_rate') or 0) * 100:.1f}%",
+                    "grounded": block.get("grounded_rate_on_data_runs", "—"),
+                }
+                for key, block in by_category.items()
+            ]
+        )
+        st.dataframe(category_table, hide_index=True)
+    failure_taxonomy = agent.get("failure_taxonomy") or {}
+    if failure_taxonomy:
+        st.caption(
+            "失败类型（按 case 去重）："
+            + "；".join(f"`{key}` {count} 个" for key, count in failure_taxonomy.items())
+        )
     records = summary.get("agent_records") or []
     if records:
         table = pd.DataFrame(
             [
                 {
                     "ID": item.get("id"),
+                    "类别": category_labels.get(item.get("category", ""), item.get("category", "—")),
                     "问题": item.get("question"),
                     "结果": "通过" if item.get("success") else "未通过",
+                    "失败项": ", ".join(item.get("failure_types") or []) or "—",
                     "耗时（s）": round(float(item.get("elapsed_ms", 0)) / 1000, 2),
                 }
                 for item in records
@@ -780,10 +811,11 @@ def _render_eval_center() -> None:
         f"{pretest.get('summary', '—')}。{pretest.get('issues', '')}。"
         "这是小样本预试，不是完整用户研究；引用时不要写成“10 位用户”。"
     )
-    st.caption("等所有功能完成后再统一招募新一批测试者，并记录问题库/追问的实际使用情况。")
+    st.caption("应用内匿名测评进行中（数据在本机管理后台）；这里只展示可追溯的历史预试，引用时不要和新测评混算。")
 
     st.markdown("#### 证据与报告")
     for label, path in (
+        ("Agent 轨迹评测报告 v0.7（50-case）", "docs/eval_agent_report_v07.md"),
         ("Agent 轨迹评测报告", "docs/eval_agent_report.md"),
         ("SOP 检索评测报告", "docs/eval_knowledge_report.md"),
         ("用户预试 P1 报告", "docs/user_test_p1_review.md"),

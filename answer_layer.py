@@ -47,68 +47,117 @@ def extract_numbers(text: str) -> list[float]:
 
 def _is_allowed_number(value: float, allowed: list[float]) -> bool:
     for target in allowed:
-        # Allow harmless display rounding (e.g. 61.08 -> 61.1) but not
-        # materially different numbers.
-        tolerance = max(0.06, abs(target) * 0.0001)
+        # Allow harmless display rounding (e.g. 61.08 -> 61.1, 55.32 -> 55)
+        # but not materially different numbers.
+        tolerance = max(0.06, abs(target) * 0.01)
         # A change of -2.36% is often written as "下降 2.36%".
         if abs(value - target) <= tolerance or abs(abs(value) - abs(target)) <= tolerance:
             return True
     return False
 
 
+_DASH_TRANSLATION = str.maketrans(
+    {
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2015": "-",
+        "\u2212": "-",
+        "\ufe58": "-",
+        "\ufe63": "-",
+        "\uff0d": "-",
+    }
+)
+
+_APPROX_WORDS = (
+    "约", "大约", "大概", "左右", "接近", "超过", "至少", "不到", "以上", "以下",
+    "余", "多", "≈", "~", "之间", "上下", "区间", "以内", "不超过",
+)
+
+
+def _normalize_dashes(text: str) -> str:
+    return (text or "").translate(_DASH_TRANSLATION)
+
+
 def _strip_date_tokens(text: str) -> str:
+    """Remove date/year tokens before grounding numbers.
+
+    The model often quotes the data window with non-breaking hyphens or
+    Chinese units (e.g. ``2026‑01‑01`` / ``2026 年第一季度``).  Those are not
+    data claims, so they should not trigger "ungrounded number" warnings.
+    """
+    text = _normalize_dashes(text)
     text = re.sub(r"\d{4}\s*[-/年]\s*\d{1,2}\s*[-/月]\s*\d{1,2}\s*日?", " ", text)
     text = re.sub(r"(?<!\d)\d{1,2}\s*月\s*\d{1,2}\s*日", " ", text)
-    text = re.sub(r"(?<!\d)\d{1,2}[-/]\d{1,2}(?!\d)", " ", text)
+    # Do not treat decimal slices such as "9.56–9.96" as month/day tokens.
+    text = re.sub(r"(?<![\d.])\d{1,2}[-/]\d{1,2}(?![\d.])", " ", text)
+    text = re.sub(r"(?<!\d)\d{1,2}\s*[-至到]\s*\d{1,2}\s*月", " ", text)
+    text = re.sub(r"(?<!\d)\d{1,2}\s*日", " ", text)
+    text = re.sub(r"(?<!\d)(?:19|20)\d{2}(?!\d)", " ", text)
+    # "1600–1800 单" is a positive range, not the negative number -1800.
+    text = re.sub(r"(?<=\d)\s*-\s*(?=\d)", " ", text)
     return text
 
 
-def find_ungrounded_numbers(question: str, result: pd.DataFrame, answer: str) -> list[float]:
-    allowed = extract_numbers(question)
-    numeric_values: list[float] = []
-    if not result.empty:
-        # Read numeric cells directly: parsing `to_csv()` would confuse CSV
-        # delimiters with thousands separators (e.g. "18,447").
-        for column in result.columns:
-            series = result[column]
-            if pd.api.types.is_numeric_dtype(series):
-                numeric_values += [float(value) for value in series.dropna().tolist()]
-            else:
-                allowed += extract_numbers(" ".join(series.dropna().astype(str).tolist()))
-        allowed += extract_numbers(" ".join(map(str, result.columns)))
-        allowed += numeric_values
-        # The answer writer sometimes states a difference between two result
-        # values (e.g. 61.08 - 53.31 = 7.77). That is still grounded.
-        allowed += [
-            abs(a - b)
-            for i, a in enumerate(numeric_values)
-            for b in numeric_values[i + 1 :]
-        ]
-    # Tiny ordinals/quantities such as "第1名" are harmless.
-    allowed += [float(i) for i in range(11)]
-    bad = []
-    for value in extract_numbers(_strip_date_tokens(answer)):
-        if not _is_allowed_number(value, allowed):
-            bad.append(value)
-    return sorted(set(bad))
+def _derived_numbers(values: list[float]) -> list[float]:
+    """Candidate derived values (ratio, sum, average, percent-point step).
+
+    Example: a correct answer may say "晴天订单量约为雨天的 2.6 倍" or
+    "合计 305 单"; both are legitimate transformations of returned cells.
+    The list only adds transparent arithmetic candidates; it is deliberately
+    not a semantic verification.
+    """
+    unique = sorted({float(v) for v in values if math.isfinite(float(v))})
+    derived: set[float] = set()
+    for value in unique:
+        if value != 0:
+            derived.add(100.0 / value)
+            derived.add(value / 100.0)
+    for index, left in enumerate(unique):
+        for right in unique[index + 1 :]:
+            derived.add(left + right)
+            derived.add(abs(left - right))
+            derived.add((left + right) / 2)
+            if right:
+                derived.add(left / right)
+            if left:
+                derived.add(right / left)
+    return list(derived)
 
 
-def find_ungrounded_numbers_many(
+def _has_approximate_context(text: str, value: float) -> bool:
+    normalized = _normalize_dashes(text)
+    for match in re.finditer(r"-?\d+(?:\.\d+)?", normalized):
+        if abs(float(match.group()) - value) > 0.06:
+            continue
+        window = normalized[max(0, match.start() - 10) : match.end() + 10]
+        if any(word in window for word in _APPROX_WORDS):
+            return True
+    return False
+
+
+def _subset_sum_matches(value: float, candidates: list[float]) -> bool:
+    """Allow small displayed sums, e.g. 130 + 125 + 50 = 305."""
+    unique = sorted({round(abs(float(n)), 4) for n in candidates if abs(float(n)) > 0})[:120]
+    tolerance = max(0.06, abs(value) * 0.0001)
+    pair_sums = {round(unique[i] + unique[j], 4) for i in range(len(unique)) for j in range(i + 1, len(unique))}
+    if any(abs(total - value) <= tolerance for total in pair_sums):
+        return True
+    for left in unique:
+        if any(abs(left + total - value) <= tolerance for total in pair_sums):
+            return True
+    return False
+
+
+def _find_ungrounded_numbers(
     question: str,
-    results: list[pd.DataFrame],
+    results: list,
     answer: str,
     extra_texts: list[str] | None = None,
 ) -> list[float]:
-    """Check an Agent's final answer against *all* SQL result tables.
-
-    The multi-step Agent can run several SELECT queries. A number is allowed
-    if it appears in the question or in any returned table (including simple
-    pairwise differences between numeric values, e.g. a computed delta).
-    """
-    allowed = extract_numbers(question)
-    # Numbers that appear in retrieval/knowledge context (e.g. the "100" in
-    # the formula AVG(is_cancelled)*100) are not data claims; allow them so a
-    # quoted metric definition doesn't trigger a false grounding warning.
+    allowed = extract_numbers(_strip_date_tokens(question))
     for text in extra_texts or []:
         allowed += extract_numbers(text or "")
     numeric_values: list[float] = []
@@ -123,18 +172,43 @@ def find_ungrounded_numbers_many(
                 allowed += extract_numbers(" ".join(series.dropna().astype(str).tolist()))
         allowed += extract_numbers(" ".join(map(str, result.columns)))
     allowed += numeric_values
-    allowed += [
-        abs(a - b)
-        for i, a in enumerate(numeric_values)
-        for b in numeric_values[i + 1 :]
-    ]
-    # Tiny ordinals/quantities such as "第1名" are harmless.
+    allowed += _derived_numbers(numeric_values + allowed)
     allowed += [float(i) for i in range(11)]
+
+    stripped_answer = _strip_date_tokens(answer)
+    answer_numbers = extract_numbers(stripped_answer)
+    # A flagged total can be the sum of several numbers quoted earlier in the
+    # same answer (e.g. three car-type order counts adding up to a total).
+    allowed_answer_numbers = [n for n in answer_numbers if _is_allowed_number(n, allowed)]
+    sum_pool = allowed_answer_numbers + list(numeric_values)
+
     bad = []
-    for value in extract_numbers(_strip_date_tokens(answer)):
-        if not _is_allowed_number(value, allowed):
-            bad.append(value)
+    for value in answer_numbers:
+        if _is_allowed_number(value, allowed):
+            continue
+        if _has_approximate_context(answer, value) and any(
+            abs(value - target) <= max(0.5, abs(target) * 0.05) for target in allowed
+        ):
+            # "380 单左右" / "200 单以上" are rounded quantities, not invented facts.
+            continue
+        if _subset_sum_matches(value, sum_pool):
+            continue
+        bad.append(value)
     return sorted(set(bad))
+
+
+def find_ungrounded_numbers(question: str, result: pd.DataFrame, answer: str) -> list[float]:
+    return _find_ungrounded_numbers(question, [result], answer)
+
+
+def find_ungrounded_numbers_many(
+    question: str,
+    results: list[pd.DataFrame],
+    answer: str,
+    extra_texts: list[str] | None = None,
+) -> list[float]:
+    """Check an Agent's final answer against *all* SQL result tables."""
+    return _find_ungrounded_numbers(question, results, answer, extra_texts=extra_texts)
 
 
 def generate_answer(

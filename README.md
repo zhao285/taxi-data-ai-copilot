@@ -12,7 +12,7 @@
 >
 > **v0.6 新增（2026-12-28）**：LangGraph 五节点工作流、SQLite 多轮会话记忆、BGE + FAISS 向量 SOP RAG（带 `[K#]` 引用）、SSE 步骤级流式接口、7 case / 8 run 的 Agent 轨迹评测、MCP server（3 个 tools）、Dockerfile + Compose；52 个 pytest 用例。详见 [v0.6 发布说明](docs/v0.6_release_notes.md)。
 >
-> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；当前 pytest **70 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md) 和 [完整问题清单](docs/question_library.md)。
+> **v0.7 新增（2026-12-29）**：**42 个场景问题 / 8 个分类**问题库、随机来一题、回答后 3 个动态追问；**运营总览 + 异常雷达 + 自动图表 + 一键简报 + What-if 试算 + 对比 + 评测中心**；**应用内用户测评（公共链接 / 7 题 Likert + 4 题理解检查 / 管理员后台）**；**50 条 Agent 分类评测 + 失败类型 + 派生数字 grounding 修复 + 最后一步强制收尾**；当前 pytest **78 个**。详见 [问题库发布说明](docs/v0.7_release_notes.md)、[工作台发布说明](docs/v0.7_workbench_release_notes.md)、[应用内测评分发说明](docs/user_test_inapp_v0.7.md)、[50-case Agent 评测报告](docs/eval_agent_report_v07.md) 和 [完整问题清单](docs/question_library.md)。
 
 ## 项目简介
 
@@ -77,7 +77,7 @@ persist（回答写回 SQLite 会话记忆）
 - **多轮记忆**（`session_store.py`）：最近 3 轮 question/answer 存入 SQLite，下轮带 `session_id` 即可追问“那快车呢？”；`memory_used`、`memory_saved`、`GET /api/v1/sessions/{id}`；Prompt 明确旧数字不是本轮证据；
 - **向量 SOP RAG**（`vector_rag.py` + `knowledge/playbooks/`）：5 篇运营 SOP → 18 个 chunk → `BAAI/bge-small-zh-v1.5` 512 维 → FAISS 余弦；无模型缓存自动退回字符 TF-IDF 并报告 `knowledge_backend=lexical`；带 `[K#]` 引用并可核对；
 - **SSE 流式**：`POST /api/v1/agent/stream`，事件从 `workflow_started`、`memory_loaded`、`knowledge_retrieved`、`tool_start/tool_result` 到 `verify_completed`、`workflow_completed`、`done`；Streamlit 用同一 `on_event` 回调在步骤间即时刷新；
-- **Agent 轨迹评测**（`eval_agent.py`）：7 个 case / 8 个 run，覆盖单指标、越界澄清、复杂分析、写 SQL 拒绝和两轮指代；2026-12-28 实测 **7/7 通过**、有数据运行 grounded 1.0、平均 3.88 步 / 2.88 次工具 / 6.86 秒；自建自动初筛，不是独立 benchmark；
+- **Agent 轨迹评测**（`eval_agent.py`）：v0.6 的 7-case / 8-run 回归集扩为 v0.7 的 **50 个 case / 54 个 run、6 个类别**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；2026-12-30 自动初筛 **50/50 通过**、有数据 run grounded 1.0、平均 3.98 步 / 2.91 次工具 / 6.45 秒；**作者自建自动初筛，不是独立 benchmark；规则通过不等于语义正确**。详见 [50-case 评测报告](docs/eval_agent_report_v07.md) 与 [评测迭代记录](docs/eval_agent_v07_iteration.md)；
 - **SOP 检索评测**（`eval_knowledge.py`）：12 条同源手工查询上 BGE dense Top-1 **12/12**、TF-IDF **6/12**（Top-3 都是 12/12）；不是独立 benchmark；
 - **MCP server**（`mcp_server.py`）：`search_metric_guidance`、`search_knowledge`、`run_sql` 三个 tools，stdio；可被 Claude Desktop/Cursor 等 MCP 客户端直接使用；
 - **Docker**：`Dockerfile` + `docker-compose.yml`（api:8000、ui:8505、named volume、healthcheck、SQLite/日志/Embedding 缓存路径）；**本机已实测 `docker compose build` + `up -d`，两个容器均 healthy**；因本机网络直连 Docker Hub 超时，默认基础镜像改用 `docker.1ms.run/library/python:3.13-slim`、apt 用清华源，BGE 模型在构建阶段预热成功。
@@ -97,7 +97,7 @@ persist（回答写回 SQLite 会话记忆）
 - **🧾 一键简报**（`briefing.py`）：近 7 天摘要 + 3 个发现 + 3 条试验方向 + 数据局限；可下载 Markdown。
 - **⚗️ What-if 试算**：选区域/时段/车型，设目标取消率，按当前订单量/均价做静态情景计算（明确不是因果预测）。
 - **⚖️ 对比**：区域、车型、天气、司机类型任选两个对象，比较订单量、取消率、成交均价。
-- **🧪 评测中心**（`eval_center.py`）：汇总已有 7/7 Agent 轨迹评测、BGE/TF-IDF 检索评测、用户预试摘要与报告链接。
+- **🧪 评测中心**（`eval_center.py`）：汇总 v0.7 50-case Agent 评测的分类通过率、旧 v0.6 7/7 快照、BGE/TF-IDF 检索评测、用户预试摘要与报告链接。
 - **导出**：侧栏可导出当前对话 Markdown；简报可下载；执行轨迹顶部新增一行“执行时间线”。
 
 完整清单见 [docs/question_library.md](docs/question_library.md)；问题库/动态追问见 [v0.7 发布说明](docs/v0.7_release_notes.md)；总览/图表/简报/What-if/对比/评测中心见 [工作台发布说明](docs/v0.7_workbench_release_notes.md)。
@@ -142,7 +142,7 @@ Step 1：强制调用 search_metric_guidance（RAG / 指标卡检索）
 - `knowledge/metric_cards.json`：15 张指标口径卡；`metric_retriever.py`：TF-IDF + cosine 检索与检索上下文组装；
 - `pipeline.py`：检索 → SQL → 执行 → 回答 → 日志的统一编排，供 API/测试使用；
 - `feedback_store.py`：本地 SQLite 反馈 upsert 与统计；`observability.py`：JSONL 请求日志；
-- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储共 70 个测试；
+- `tests/`：SQL 安全、检索、grounded 校验、pipeline、API、反馈、Agent loop、会话记忆、向量 RAG、LangGraph、SSE、MCP、评测评分、问题库/追问、分析/图表/简报/导出、用户测试存储、50-case 评测集/失败分类/派生数字 grounded/最后一步收尾共 78 个测试；
 - 生成 5,000 行 × 14 列、可复现的模拟网约车运营数据；
 - 将 CSV 导入 SQLite `rides` 表；
 - 手写 6 条 SQL，覆盖筛选、分组、聚合、排序和口径对比；
@@ -307,7 +307,7 @@ python eval_colloquial.py       # v0.1 基线
 python eval_colloquial_v2.py    # v0.2 口语化 + 澄清（历史快照；见下方说明）
 python eval_answers.py          # v0.3 回答层
 python real_taxi\eval_real_answers.py  # v0.3 真实出租车回答层
-python eval_agent.py            # v0.6 真实 LLM Agent 轨迹评测（7 case / 8 run）
+python eval_agent.py --workers 4  # v0.7 真实 LLM Agent 轨迹评测（50 case / 54 run，4 路并发）
 python eval_knowledge.py        # v0.6 SOP 检索：BGE dense vs TF-IDF（12 条同源查询）
 python eval_retrieval.py        # v0.4 指标检索回归
 python -m pytest -q             # v0.4 单元/API 测试（不调用 LLM，不联网）
@@ -435,6 +435,8 @@ v0.2 主要改进是：对“最近订单变少了吗”“昨天哪个时段最
 - [v0.6 发布说明：七项技术的理由、用户价值、证据与边界](docs/v0.6_release_notes.md)
 - [v0.6 Agent 技术讲解提纲](docs/v0.6_agent_teaching.md)
 - [v0.6 Agent 轨迹评测报告](docs/eval_agent_report.md)
+- [v0.7 50-case Agent 轨迹评测报告](docs/eval_agent_report_v07.md)（含基线 / 迭代快照）
+- [v0.7 评测迭代记录：从 39/50 到 50/50 修了哪些真问题](docs/eval_agent_v07_iteration.md)
 - [v0.6 SOP 检索评测报告](docs/eval_knowledge_report.md)
 - [v0.6 LangGraph 流程图](docs/agent_workflow.mmd)
 - [v0.7 第一步发布说明：场景问题库 + 动态追问](docs/v0.7_release_notes.md)
@@ -479,9 +481,9 @@ taxi-data-ai-copilot/
 ├─ feedback_store.py              # v0.4 SQLite 反馈 upsert 与统计
 ├─ observability.py               # v0.4 JSONL 请求日志
 ├─ eval_retrieval.py / eval_retrieval_cases.json  # v0.4 指标检索回归
-├─ eval_agent.py / eval_agent_cases.json       # v0.6 Agent 轨迹评测
+├─ eval_agent.py / eval_agent_cases.json       # v0.7 50-case Agent 轨迹评测 + 失败分类
 ├─ eval_knowledge.py / eval_knowledge_cases.json # v0.6 SOP 检索评测
-├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试 测试（70 个）
+├─ tests/                          # pytest 单元/接口/Agent/记忆/RAG/MCP/问题库/分析/用户测试/50-case 评测 测试（78 个）
 ├─ .github/workflows/ci.yml        # v0.4 GitHub Actions
 ├─ prompts/sql_assistant_v2.txt    # v0.2 系统提示词
 ├─ answer_layer.py                # v0.3 结果 → 简短结论 + 数字核验
@@ -526,6 +528,9 @@ taxi-data-ai-copilot/
 │  ├─ question_library.md
 │  ├─ v0.7_workbench_release_notes.md
 │  ├─ eval_agent_report.md / eval_agent_v06.json
+│  ├─ eval_agent_report_v07.md / eval_agent_v07.json
+│  ├─ eval_agent_v07_iteration.md
+│  ├─ eval_agent_v07_baseline.json / eval_agent_report_v07_baseline.md
 │  ├─ eval_knowledge_report.md / eval_knowledge_v06.json
 │  ├─ agent_workflow.mmd
 │  ├─ openapi_v0.6.json

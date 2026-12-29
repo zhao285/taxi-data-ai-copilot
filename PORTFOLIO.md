@@ -9,9 +9,9 @@
 
 | 维度 | 结果 |
 |---|---|
-| Agent 轨迹评测 | 自建 7 个 case / 8 个 run，**7/7** 通过；有数据运行 grounded 1.0；平均 3.88 步、2.88 次工具调用、6.86 s |
+| Agent 轨迹评测 | v0.7 自建 **50 个 case / 54 个 run、6 类**（精确查数 / 分组对比 / 多步诊断 / 边界澄清 / 安全隐私 / 多轮记忆）；自动初筛 **50/50** 通过；有数据 run grounded 1.0；平均 3.98 步、2.91 次工具调用、6.45 s；作者自建，不是独立 benchmark |
 | SOP 检索评测 | 12 条同源手工查询：BGE dense Top-1 **12/12**，TF-IDF Top-1 6/12；Top-3 均为 12/12 |
-| 测试与 CI | **70 个 pytest** 用例通过；GitHub Actions 自动运行 |
+| 测试与 CI | **78 个 pytest** 用例通过；GitHub Actions 自动运行 |
 | 工程交付 | FastAPI + SSE、MCP server 3 个工具、Docker Compose（api / ui healthy） |
 | 用户预试 | 2 位匿名参与者、24 条任务记录（P1 12 条 + Q1 12 条）；发现“过度澄清”“该答未答”2 类问题并修改提示词与规则 |
 | 交互产品化 | 8 个场景 / **42 个问题**的问题库（含边界与安全题）、随机来一题、回答后 3 个动态追问；6 个视图工作台（总览 / 对话 / 简报 / What-if / 对比 / 评测中心） |
@@ -38,7 +38,9 @@ flowchart LR
 - [PRD v0.1](docs/PRD_v0.1.md)：用户问题、产品边界、指标与验收
 - [P1 首轮用户预试](docs/user_test_p1_review.md)：12 条记录，暴露“晚上几点”过度澄清
 - [Q1 v0.3 用户预试报告](docs/user_test_v3_report.md)：12 条记录，暴露“最近”“提升收入”该答未答并修复
-- [Agent 轨迹评测报告](docs/eval_agent_report.md)：7 个 case / 8 个 run，7/7
+- [v0.7 50-case Agent 评测报告](docs/eval_agent_report_v07.md)：50 个 case / 54 个 run，自动初筛 50/50；含失败类型、分类通过率、数据边界
+- [v0.7 评测迭代记录](docs/eval_agent_v07_iteration.md)：基线 39/50 → 修复 grounded 误报、取数阈值、最后一步收尾 → 50/50
+- [v0.6 Agent 轨迹评测报告](docs/eval_agent_report.md)：7 个 case / 8 个 run，7/7（历史快照）
 - [SOP 检索评测报告](docs/eval_knowledge_report.md)：BGE vs TF-IDF，12 条同源手工查询
 - [v0.6 发布说明](docs/v0.6_release_notes.md)：功能、指标、限制与迭代记录
 - [OpenAPI 接口说明](docs/openapi_v0.6.json)
@@ -52,9 +54,9 @@ flowchart LR
 ## 怎么读这些数字（边界）
 
 - **模拟数据**：5,000 条 × 14 字段的模拟订单，不代表任何真实城市、平台或企业。
-- **自建小样本**：7 个 Agent case、12 条检索查询、2 位用户预试，都是作者自己构建的小样本，不是独立 benchmark，不能外推为泛化准确率或完整用户研究。
-- **自动初筛**：轨迹评测通过规则关键词与结构判定，仍需要人工抽检语义；grounded 只核对数字是否有 SQL/口径依据，不代表因果合理。
-- **无公网部署**：当前是本地可运行项目；Docker Compose 已在本机实测 build / up，api 与 ui 均为 healthy。
+- **自建小样本**：50 个 Agent case、12 条检索查询、2 位历史预试，以及进行中的应用内测评，都是作者自己构建的小样本，不是独立 benchmark，不能外推为泛化准确率或完整用户研究。
+- **自动初筛**：轨迹评测通过规则关键词、数值容差与结构判定，仍需要人工抽检语义；grounded 只核对数字是否有 SQL/口径依据，不代表因果合理。50/50 是单次自动初筛结果，不是独立准确率。
+- **临时公网链接**：测评通过临时隧道提供给受邀同学，不是生产部署；Docker Compose 已在本机实测 build / up，api 与 ui 均为 healthy。
 
 ## 作者说明
 

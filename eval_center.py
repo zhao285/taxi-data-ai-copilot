@@ -9,7 +9,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 GITHUB_BLOBS = "https://github.com/zhao285/taxi-data-ai-copilot/blob/main/"
-CURRENT_PYTEST_COUNT = 70
+CURRENT_PYTEST_COUNT = 78
 
 # These are the locally verifiable pretest records in docs/. Do not inflate to
 # "10 users" unless raw records exist and are added to the repository.
@@ -29,8 +29,12 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def load_eval_summary() -> dict[str, Any]:
-    """Load the committed v0.6 evaluation summaries used by the UI."""
-    agent = _read_json(ROOT / "docs" / "eval_agent_v06.json")
+    """Load the newest committed Agent evaluation plus the v0.6 knowledge summary."""
+    agent = _read_json(ROOT / "docs" / "eval_agent_v07.json")
+    agent_version = "v0.7"
+    if not agent:
+        agent = _read_json(ROOT / "docs" / "eval_agent_v06.json")
+        agent_version = "v0.6"
     knowledge = _read_json(ROOT / "docs" / "eval_knowledge_v06.json")
 
     return {
@@ -38,6 +42,7 @@ def load_eval_summary() -> dict[str, Any]:
         "agent_records": agent.get("records", []),
         "agent_generated_at": agent.get("generated_at", ""),
         "agent_note": agent.get("note", ""),
+        "agent_version": agent_version,
         "knowledge": {
             key: {
                 k: v for k, v in value.items() if k != "rows"

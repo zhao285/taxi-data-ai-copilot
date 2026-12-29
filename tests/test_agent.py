@@ -110,3 +110,30 @@ def test_agent_stops_at_max_steps(monkeypatch, tmp_path):
     assert out["answer"] is None
     assert "最大步数" in out["error"]
     assert len(out["trace"]) == 2
+
+
+def test_agent_reserves_last_step_for_final_answer(monkeypatch, tmp_path):
+    monkeypatch.setenv("TAXI_REQUEST_LOG", str(tmp_path / "requests.jsonl"))
+    monkeypatch.setattr(
+        agent,
+        "run_select",
+        lambda sql: pd.DataFrame([{"hour": 12, "cancel_rate_pct": 11.11}]),
+    )
+    script = [
+        _response(calls=[_call("call_1", "search_metric_guidance", {"query": "取消率"})]),
+        _response(
+            calls=[
+                _call(
+                    "call_2",
+                    "run_sql",
+                    {"sql": "SELECT hour, AVG(is_cancelled) * 100 AS cancel_rate_pct FROM rides GROUP BY hour"},
+                )
+            ]
+        ),
+        _response(content="12 点取消率最高，为 11.11%。"),
+    ]
+    client = _FakeClient(script)
+    out = agent.run_agent("哪个小时取消率最高？", max_steps=3, client=client, model="fake")
+    assert out["answer"] == "12 点取消率最高，为 11.11%。"
+    assert out["error"] is None
+    assert client.completions.calls[2]["tool_choice"] == "none"

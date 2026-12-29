@@ -265,7 +265,10 @@ def _should_force_sql(question: str, retrieval_hits: dict[str, dict[str, Any]]) 
     if not retrieval_hits:
         return False
     top = max(retrieval_hits.values(), key=lambda hit: hit["score"])
-    if top["id"] == "data_scope" or top["score"] < 0.06:
+    # A causal "why" question can match region_analysis just below the old
+    # 0.06 cutoff (e.g. 0.055) and then be refused without any SQL.  Keep the
+    # data-scope exemption, but force one read-only query a little earlier.
+    if top["id"] == "data_scope" or top["score"] < 0.05:
         return False
     return True
 
@@ -347,7 +350,12 @@ def run_agent(
         steps_used = step
         # First step: force the RAG tool so retrieval isn't optional/forgotten.
         tool_choice: Any = "auto"
-        if step == 1:
+        if step == max_steps and step > 1:
+            # Reserve the last step for the final answer. Without this, a
+            # complex question can spend every step on SQL and end with
+            # "达到最大步数" even though the data evidence is already there.
+            tool_choice = "none"
+        elif step == 1:
             tool_choice = {
                 "type": "function",
                 "function": {"name": "search_metric_guidance"},
