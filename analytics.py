@@ -12,7 +12,10 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+
+from stats_utils import wilson_interval
 
 
 ROOT = Path(__file__).resolve().parent
@@ -76,11 +79,14 @@ def _avg_price(frame: pd.DataFrame) -> float | None:
 def _period_stats(frame: pd.DataFrame) -> dict[str, Any]:
     orders = int(len(frame))
     cancelled = int(frame["is_cancelled"].sum())
+    ci_low, ci_high = wilson_interval(cancelled, orders)
     return {
         "orders": orders,
         "cancelled": cancelled,
         "completed": orders - cancelled,
         "cancel_rate": _rate(cancelled, orders),
+        "cancel_rate_ci_low": ci_low,
+        "cancel_rate_ci_high": ci_high,
         "avg_price": _avg_price(frame),
     }
 
@@ -212,9 +218,12 @@ def top_risk_segments(
     grouped = grouped.sort_values(
         ["excess_pp", "cancelled"], ascending=[False, False]
     ).head(top_n)
+    all_eligible = frame.groupby(["region", "band", "car_type"]).size()
+    n_eligible = int((all_eligible >= min_orders).sum())
 
     rows: list[dict[str, Any]] = []
     for item in grouped.to_dict("records"):
+        ci_low, ci_high = wilson_interval(int(item["cancelled"]), int(item["orders"]))
         rows.append(
             {
                 "label": f"{item['region']} · {item['band']} · {item['car_type']}",
@@ -226,6 +235,10 @@ def top_risk_segments(
                 "cancel_rate": float(item["cancel_rate"]),
                 "overall_cancel_rate": round(base_rate, 2),
                 "excess_pp": float(item["excess_pp"]),
+                "ci_low": ci_low,
+                "ci_high": ci_high,
+                "ci_excludes_overall": bool(ci_low is not None and ci_low > round(base_rate, 2)),
+                "eligible_groups": n_eligible,
             }
         )
     return rows
@@ -242,6 +255,7 @@ def weather_contrast(frame: pd.DataFrame) -> dict[str, Any]:
         return {
             str(row["weather"]): {
                 "orders": int(row["orders"]),
+                "cancelled": int(row["cancelled"]),
                 "cancel_rate": float(row["cancel_rate"]),
             }
             for _, row in table.iterrows()
@@ -252,14 +266,26 @@ def weather_contrast(frame: pd.DataFrame) -> dict[str, Any]:
     sunny = weather_map.get("晴", {"orders": 0, "cancel_rate": 0.0})
     ice_rate = float(ice.loc[1, "cancel_rate"]) if 1 in ice.index else 0.0
     no_ice_rate = float(ice.loc[0, "cancel_rate"]) if 0 in ice.index else 0.0
+    ice_orders = int(ice.loc[1, "orders"]) if 1 in ice.index else 0
+    ice_cancelled = int(ice.loc[1, "cancelled"]) if 1 in ice.index else 0
+    no_ice_orders = int(ice.loc[0, "orders"]) if 0 in ice.index else 0
+    no_ice_cancelled = int(ice.loc[0, "cancelled"]) if 0 in ice.index else 0
+    snow_ci = wilson_interval(int(snow.get("cancelled", 0)), int(snow["orders"]))
+    sunny_ci = wilson_interval(int(sunny.get("cancelled", 0)), int(sunny["orders"]))
+    ice_ci = wilson_interval(ice_cancelled, ice_orders)
+    no_ice_ci = wilson_interval(no_ice_cancelled, no_ice_orders)
+    snow = {**snow, "ci_low": snow_ci[0], "ci_high": snow_ci[1]}
+    sunny = {**sunny, "ci_low": sunny_ci[0], "ci_high": sunny_ci[1]}
     return {
         "snow": snow,
         "sunny": sunny,
         "snow_minus_sunny_pp": round(snow["cancel_rate"] - sunny["cancel_rate"], 2),
-        "ice": {"orders": int(ice.loc[1, "orders"]) if 1 in ice.index else 0, "cancel_rate": ice_rate},
+        "ice": {"orders": ice_orders, "cancel_rate": ice_rate, "ci_low": ice_ci[0], "ci_high": ice_ci[1]},
         "no_ice": {
-            "orders": int(ice.loc[0, "orders"]) if 0 in ice.index else 0,
+            "orders": no_ice_orders,
             "cancel_rate": no_ice_rate,
+            "ci_low": no_ice_ci[0],
+            "ci_high": no_ice_ci[1],
         },
         "ice_minus_no_ice_pp": round(ice_rate - no_ice_rate, 2),
     }
@@ -295,6 +321,7 @@ def whatif_baseline(
     orders = int(len(selected))
     cancelled = int(selected["is_cancelled"].sum()) if orders else 0
     completed = orders - cancelled
+    ci_low, ci_high = wilson_interval(cancelled, orders)
     label = " · ".join(
         part for part in (region, band, car_type) if part != ALL
     ) or "整体"
@@ -307,6 +334,8 @@ def whatif_baseline(
         "cancelled": cancelled,
         "completed": completed,
         "cancel_rate": _rate(cancelled, orders),
+        "cancel_rate_ci_low": ci_low,
+        "cancel_rate_ci_high": ci_high,
         "avg_price": _avg_price(selected),
     }
 
@@ -341,6 +370,79 @@ def simulate_whatif(
         "extra_completed": int(extra_completed),
         "extra_gmv": extra_gmv,
         "effective": bool(orders and target < baseline_rate),
+    }
+
+
+def bootstrap_whatif(
+    frame: pd.DataFrame,
+    *,
+    region: str = ALL,
+    band: str = ALL,
+    car_type: str = ALL,
+    target_cancel_rate: float,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Bootstrap interval for the static What-if calculation.
+
+    We resample the selected segment's orders with replacement (keeping its
+    sample size), recompute the baseline cancellation rate / average price and
+    apply the *same* hypothetical target cancellation rate.  This captures
+    sampling uncertainty of the current sample only; it does NOT model
+    whether the target can be achieved, behavioural responses, costs, or
+    causality.
+    """
+    n_boot = int(n_boot)
+    if n_boot < 1:
+        raise ValueError("n_boot must be >= 1")
+    selected = select_segment(frame, region=region, band=band, car_type=car_type)
+    orders = int(len(selected))
+    baseline = whatif_baseline(frame, region=region, band=band, car_type=car_type)
+    pct = lambda values, q: round(float(np.percentile(values, q)), 2)
+    if orders == 0:
+        return {
+            "n_boot": n_boot,
+            "seed": int(seed),
+            "target_cancel_rate": round(float(target_cancel_rate), 2),
+            "baseline_cancel_rate": 0.0,
+            "baseline_cancel_rate_ci": {"low": None, "high": None},
+            "prevented_cancelled_ci": {"low": None, "high": None},
+            "extra_gmv_ci": {"low": None, "high": None},
+        }
+
+    target = max(0.0, min(float(target_cancel_rate), float(baseline["cancel_rate"])))
+    rng = np.random.default_rng(int(seed))
+    cancelled_arr = selected["is_cancelled"].to_numpy(dtype=bool)
+    price_arr = pd.to_numeric(selected["price"], errors="coerce").to_numpy(dtype=float)
+    baseline_rates: list[float] = []
+    prevented_values: list[int] = []
+    gmv_values: list[float] = []
+    for _ in range(n_boot):
+        indices = rng.integers(0, orders, orders)
+        resampled_cancelled = cancelled_arr[indices]
+        cancel_count = int(resampled_cancelled.sum())
+        rate = cancel_count / orders * 100.0
+        baseline_rates.append(rate)
+        completed_prices = price_arr[indices][~resampled_cancelled]
+        avg_price = float(np.nanmean(completed_prices)) if len(completed_prices) else 0.0
+        sample_target = min(target, rate)
+        new_cancelled = int(round(orders * sample_target / 100.0))
+        new_cancelled = max(0, min(new_cancelled, cancel_count))
+        prevented = cancel_count - new_cancelled
+        prevented_values.append(prevented)
+        gmv_values.append(max(0.0, prevented * avg_price))
+
+    return {
+        "n_boot": n_boot,
+        "seed": int(seed),
+        "target_cancel_rate": round(target, 2),
+        "baseline_cancel_rate": baseline["cancel_rate"],
+        "baseline_cancel_rate_ci": {"low": pct(baseline_rates, 2.5), "high": pct(baseline_rates, 97.5)},
+        "prevented_cancelled_ci": {
+            "low": int(round(np.percentile(prevented_values, 2.5))),
+            "high": int(round(np.percentile(prevented_values, 97.5))),
+        },
+        "extra_gmv_ci": {"low": pct(gmv_values, 2.5), "high": pct(gmv_values, 97.5)},
     }
 
 

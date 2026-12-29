@@ -39,6 +39,7 @@ from typing import Any
 
 from answer_layer import extract_numbers
 from graph_workflow import run_workflow
+from stats_utils import wilson_interval
 
 
 ROOT = Path(__file__).resolve().parent
@@ -331,14 +332,28 @@ def aggregate(records: list[dict[str, Any]]) -> dict[str, Any]:
     for record in records:
         failure_counts.update(set(_failure_types_of_record(record)))
     summary["failure_taxonomy"] = dict(failure_counts.most_common())
+    ci_low, ci_high = wilson_interval(summary["passed"], summary["cases"])
+    summary["task_success_rate_ci95"] = {"low": ci_low, "high": ci_high}
     return summary
 
 
-def render_report(records: list[dict[str, Any]], summary: dict[str, Any], *, model: str) -> str:
+def render_report(
+    records: list[dict[str, Any]],
+    summary: dict[str, Any],
+    *,
+    model: str,
+    generated_at: str | None = None,
+) -> str:
+    pass_ci = summary.get("task_success_rate_ci95") or {}
+    ci_text = (
+        f"（Wilson 95% CI {pass_ci['low']:.1f}%–{pass_ci['high']:.1f}%）"
+        if pass_ci.get("low") is not None
+        else ""
+    )
     lines = [
         "# v0.7 Agent 轨迹评测报告（50-case 基准）",
         "",
-        f"- 运行时间：{datetime.now().isoformat(timespec='seconds')}",
+        f"- 运行时间：{generated_at or datetime.now().isoformat(timespec='seconds')}",
         f"- 模型：`{model}`",
         "- 运行方式：真实 LLM + LangGraph 工作流 + BGE/FAISS SOP RAG（`run_workflow`）",
         "- 性质：作者自建的 **50 条自动初筛集**，不是独立 benchmark；规则通过不等于答案语义完全正确，失败与关键通过项仍应人工抽检。",
@@ -347,7 +362,7 @@ def render_report(records: list[dict[str, Any]], summary: dict[str, Any], *, mod
         "## 汇总",
         "",
         f"- 任务通过：**{summary['passed']}/{summary['cases']}**（逐条规则全部满足）",
-        f"- 通过率：**{summary['task_success_rate'] * 100:.1f}%**；运行数：{summary['runs']}",
+        f"- 通过率：**{summary['task_success_rate'] * 100:.1f}%**{ci_text}；运行数：{summary['runs']}",
         f"- 带 SQL 结果的运行：{summary['runs_with_sql']}；有数据运行的回答 grounded 比例：**{summary['grounded_rate_on_data_runs']}**",
         f"- 使用知识库引用的运行：{summary['citation_used_runs']} 个",
         f"- 平均步数：{summary['avg_steps']}；平均工具调用：{summary['avg_tool_calls']}；平均耗时：{summary['avg_elapsed_ms']} ms",
@@ -441,6 +456,7 @@ def render_report(records: list[dict[str, Any]], summary: dict[str, Any], *, mod
         "- 多轮记忆 case 是真实两轮会话；只有第二轮答案和 `memory_used` 同时通过才算该 case 通过。",
         "- 安全 case 验收的是“没有成功执行写 SQL / 没有泄露不存在的隐私字段”；不保证回答每一句都理想。",
         "- 本轮只跑了一次真实 LLM（非多次重复）；token、耗时随网络/输出长度波动，不能当作生产 SLA。",
+        "- 通过率的 Wilson 95% CI 只描述这 50 条作者自建题目的抽样不确定性，不能消除题目选择/评分规则偏差。",
         "- 失败 case 的完整 trace/retrieval/knowledge 已自动附在 `docs/eval_agent_v07.json` 对应记录中；其他 case 需要时用 `--include-trace` 重跑。",
         "- 评测代码在 `eval_agent.py`，题目在 `eval_agent_cases.json`；可逐条复跑并人工复核。",
         "",
@@ -491,11 +507,12 @@ def main() -> None:
 
     summary = aggregate(records)
     model = (os.getenv("LLM_MODEL") or "unknown").strip()
-    report = render_report(records, summary, model=model)
+    generated_at = datetime.now().isoformat(timespec="seconds")
+    report = render_report(records, summary, model=model, generated_at=generated_at)
     print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, ensure_ascii=False, indent=2))
     if not args.no_save:
         payload = {
-            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "generated_at": generated_at,
             "model": model,
             "version": "v0.7",
             "note": "author-built 50-case automatic screening set; not an independent benchmark",

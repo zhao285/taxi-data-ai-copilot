@@ -18,6 +18,7 @@ from export_utils import messages_to_markdown
 from graph_workflow import run_workflow
 from question_library import QUESTION_COUNT, QUESTION_GROUPS, all_questions, get_group, suggest_followups
 from session_store import get_session_turns
+from stats_utils import wilson_interval
 
 
 st.set_page_config(page_title="网约车运营分析工作台 v0.7", layout="wide")
@@ -341,6 +342,13 @@ def _render_kpi_row(overview: dict) -> None:
         f"{overview['overall']['cancel_rate']:.2f}%",
         f"{overview['total_orders']} 单 / {overview['data_days']} 天",
     )
+    if recent.get("cancel_rate_ci_low") is not None and overview["overall"].get("cancel_rate_ci_low") is not None:
+        st.caption(
+            f"95% Wilson 区间：近 7 天取消率 {recent['cancel_rate_ci_low']:.2f}%–{recent['cancel_rate_ci_high']:.2f}%"
+            f"（{recent['cancelled']}/{recent['orders']} 单）；整体 {overview['overall']['cancel_rate_ci_low']:.2f}%–"
+            f"{overview['overall']['cancel_rate_ci_high']:.2f}%（{overview['overall']['cancelled']}/{overview['overall']['orders']} 单）。"
+            "区间反映抽样波动，未做多重比较；不等于因果结论。"
+        )
 
 
 def _render_overview() -> None:
@@ -380,6 +388,8 @@ def _render_overview() -> None:
         st.caption(
             f"按 区域 × 时段 × 车型 分组，按“比整体取消率高多少个百分点”排序。"
             f"整体取消率 {overview['overall']['cancel_rate']:.2f}%。"
+            f"样本 ≥30 单的分组共 {risks[0].get('eligible_groups', '—')} 个；"
+            "以下是 95% Wilson 单区间，未做多重比较校正，只能当线索、不能当确证。"
         )
         columns = None if TEST_MODE else st.columns(len(risks))
         for index, risk in enumerate(risks):
@@ -393,6 +403,15 @@ def _render_overview() -> None:
                     delta_color="inverse",
                 )
                 st.caption(f"{risk['cancelled']} / {risk['orders']} 单取消")
+                if risk.get("ci_low") is not None:
+                    signal = (
+                        "区间下限高于整体率（相对更稳的线索）"
+                        if risk.get("ci_excludes_overall")
+                        else "区间与整体率重叠（可能只是抽样波动）"
+                    )
+                    st.caption(
+                        f"95% CI {risk['ci_low']:.2f}%–{risk['ci_high']:.2f}%；{signal}。"
+                    )
                 if st.button("让 Agent 分析", key=f"overview_risk_ask_{index}", width="stretch"):
                     _ask(an.anomaly_question(risk))
 
@@ -605,6 +624,11 @@ def _render_whatif() -> None:
     )
     if baseline["orders"] < 30:
         st.warning("该场景样本不足 30 单，取消率波动可能很大，下面只是方向性试算。")
+    if baseline.get("cancel_rate_ci_low") is not None:
+        st.caption(
+            f"基线取消率 95% Wilson CI：{baseline['cancel_rate_ci_low']:.2f}%–{baseline['cancel_rate_ci_high']:.2f}%"
+            f"（{baseline['cancelled']}/{baseline['orders']} 单）；区间只反映抽样不确定性。"
+        )
 
     if baseline["cancel_rate"] > 0:
         default_target = round(max(0.0, baseline["cancel_rate"] - 3.0), 2)
@@ -632,6 +656,27 @@ def _render_whatif() -> None:
     r1.metric("预计少取消", f"{result['prevented_cancelled']} 单")
     r2.metric("预计新增成交", f"{result['extra_completed']} 单")
     r3.metric("预计新增成交额*", f"¥{result['extra_gmv']:,.1f}")
+    if result["effective"]:
+        boot = an.bootstrap_whatif(
+            frame,
+            region=region,
+            band=band,
+            car_type=car_type,
+            target_cancel_rate=result["target_cancel_rate"],
+            n_boot=1000,
+            seed=42,
+        )
+        prevented_ci = boot["prevented_cancelled_ci"]
+        gmv_ci = boot["extra_gmv_ci"]
+        st.caption(
+            f"95% bootstrap 区间（{boot['n_boot']} 次重采样当前场景订单；目标取消率固定为 "
+            f"{result['target_cancel_rate']:.2f}%）：预计少取消 **{prevented_ci['low']}–{prevented_ci['high']} 单**，"
+            f"预计新增成交额 **¥{gmv_ci['low']:,.0f}–¥{gmv_ci['high']:,.0f}**。"
+        )
+        st.caption(
+            f"这个区间只代表当前 {baseline['orders']} 单样本的抽样波动，不包含目标能否实现、成本/补贴、行为反应等不确定性；"
+            "也不是因果效应。"
+        )
     st.caption(
         f"假设：取消率从 {baseline['cancel_rate']:.2f}% 降到 {result['target_cancel_rate']:.2f}%"
         f"（-{result['improvement_pp']:.2f} 个百分点）。"
@@ -748,6 +793,12 @@ def _render_eval_center() -> None:
         "不是独立 benchmark；"
         "SOP 检索是 12 条同源手工查询，BGE Top-1 12/12、TF-IDF Top-1 6/12、Top-3 均为 12/12。"
     )
+    pass_ci = agent.get("task_success_rate_ci95") or {}
+    if pass_ci.get("low") is not None and agent.get("task_success_rate") is not None:
+        st.caption(
+            f"{agent.get('cases', '—')}-case 通过率 {agent['task_success_rate'] * 100:.1f}% 的 Wilson 95% CI："
+            f"{pass_ci['low']:.1f}%–{pass_ci['high']:.1f}%（仅描述题目抽样，不消除作者出题偏差）。"
+        )
     st.markdown(f"#### Agent 轨迹评测（{summary.get('agent_version', 'v0.7')} 快照）")
     by_category = agent.get("by_category") or {}
     if by_category:
@@ -1213,6 +1264,12 @@ def _render_admin() -> None:
         f"匿名记录：共 {len(events)} 条事件，提问 {len(question_events)} 次，"
         f"其中动态追问 {followup_count} 次。"
     )
+    if started:
+        completion_low, completion_high = wilson_interval(completed, started)
+        st.caption(
+            f"完成率的 Wilson 95% CI：{completion_low:.1f}%–{completion_high:.1f}%"
+            f"（{completed}/{started}）；样本较小，仅作方向参考。"
+        )
 
     if not responses:
         st.info("还没有人提交测评问卷。把带 ?test=1 的链接发给测试者后，这里会实时读取本机 data/user_test_v0.7.db。")

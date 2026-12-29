@@ -29,19 +29,26 @@ def build_briefing(frame: pd.DataFrame) -> dict[str, Any]:
         f"近 7 天（{overview['recent_start']} 至 {overview['recent_end']}）"
         f"订单量 {recent['orders']} 单，较前 7 天 {previous['orders']} 单"
         f"变化 {overview['orders_change_pct']:+.2f}%；"
-        f"取消率 {recent['cancel_rate']:.2f}%，较前 7 天变化 "
+        f"取消率 {recent['cancel_rate']:.2f}%（95% CI "
+        f"{recent['cancel_rate_ci_low']:.2f}%–{recent['cancel_rate_ci_high']:.2f}%），较前 7 天变化 "
         f"{overview['cancel_rate_change_pp']:+.2f} 个百分点；"
         f"成交均价 {recent['avg_price']:.2f} 元，较前 7 天变化 "
         f"{overview['avg_price_change_pct']:+.2f}%。"
     )
 
     if risk:
+        ci_signal = (
+            "区间下限高于整体率，是相对更稳的线索"
+            if risk.get("ci_excludes_overall")
+            else "区间仍与整体率重叠，可能只是抽样波动"
+        )
         risk_detail = (
             f"「{risk['label']}」取消率 {risk['cancel_rate']:.2f}%"
-            f"（{risk['cancelled']}/{risk['orders']} 单），"
+            f"（{risk['cancelled']}/{risk['orders']} 单；95% CI "
+            f"{risk['ci_low']:.2f}%–{risk['ci_high']:.2f}%），"
             f"较整体基准 {risk['overall_cancel_rate']:.2f}% 高 "
             f"{risk['excess_pp']:.2f} 个百分点；这是按样本量 ≥ 30 单筛选出的"
-            f"全量样本风险线索，建议优先做小范围诊断。"
+            f"全量样本风险线索（{ci_signal}），建议优先做小范围诊断。"
         )
     else:
         risk_detail = "当前样本量 ≥ 30 单的细分场景中没有明显高取消率组合，继续观察。"
@@ -50,10 +57,14 @@ def build_briefing(frame: pd.DataFrame) -> dict[str, Any]:
     if contrast:
         weather_detail = (
             f"全量样本中，雪天取消率 {contrast['snow']['cancel_rate']:.2f}%"
-            f"（{contrast['snow']['orders']} 单）对比晴天 "
-            f"{contrast['sunny']['cancel_rate']:.2f}%（{contrast['sunny']['orders']} 单），"
+            f"（95% CI {contrast['snow']['ci_low']:.2f}%–{contrast['snow']['ci_high']:.2f}%；"
+            f"{contrast['snow']['orders']} 单）对比晴天 "
+            f"{contrast['sunny']['cancel_rate']:.2f}%"
+            f"（95% CI {contrast['sunny']['ci_low']:.2f}%–{contrast['sunny']['ci_high']:.2f}%；"
+            f"{contrast['sunny']['orders']} 单），"
             f"高 {contrast['snow_minus_sunny_pp']:.2f} 个百分点；"
-            f"道路结冰 {contrast['ice']['cancel_rate']:.2f}% 对比未结冰 "
+            f"道路结冰 {contrast['ice']['cancel_rate']:.2f}%"
+            f"（95% CI {contrast['ice']['ci_low']:.2f}%–{contrast['ice']['ci_high']:.2f}%）对比未结冰 "
             f"{contrast['no_ice']['cancel_rate']:.2f}%，"
             f"高 {contrast['ice_minus_no_ice_pp']:.2f} 个百分点。"
         )
@@ -83,7 +94,7 @@ def build_briefing(frame: pd.DataFrame) -> dict[str, Any]:
     ]
 
     limitations = [
-        f"模拟数据，共 {overview['total_orders']} 单，覆盖 {overview['data_start']} 至 {overview['data_end']}；近 7 天样本 {recent['orders']} 单，风险场景样本 {risk['orders'] if risk else 0} 单。",
+        f"模拟数据，共 {overview['total_orders']} 单，覆盖 {overview['data_start']} 至 {overview['data_end']}；近 7 天样本 {recent['orders']} 单，风险场景样本 {risk['orders'] if risk else 0} 单。95% 区间为 Wilson 单区间，未做多重比较校正，只表示抽样不确定性。",
         "缺少成本、补贴、供给弹性、竞品等数据，不能计算利润或预测措施效果；相关不等于因果。",
         "以上是待验证的试验方向，不是收益承诺或因果结论。",
     ]
@@ -96,7 +107,9 @@ def build_briefing(frame: pd.DataFrame) -> dict[str, Any]:
         ),
         "summary": (
             f"近 7 天订单量 {recent['orders']} 单（较前 7 天 {overview['orders_change_pct']:+.2f}%），"
-            f"取消率 {recent['cancel_rate']:.2f}%（{overview['cancel_rate_change_pp']:+.2f}pp），"
+            f"取消率 {recent['cancel_rate']:.2f}%（95% CI "
+            f"{recent['cancel_rate_ci_low']:.2f}%–{recent['cancel_rate_ci_high']:.2f}%；"
+            f"{overview['cancel_rate_change_pp']:+.2f}pp），"
             f"成交均价 {recent['avg_price']:.2f} 元（{overview['avg_price_change_pct']:+.2f}%）。"
         ),
         "overview": overview,
