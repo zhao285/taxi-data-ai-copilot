@@ -26,3 +26,5 @@ data/requests.jsonl
 # User-test raw records (anonymous IDs only; keep local until reviewed)
 docs/user_test_records.csv
 docs/user_test_v3_records.csv
+docs/user_test_v0.7_records.csv
+docs/user_test_recordings/
