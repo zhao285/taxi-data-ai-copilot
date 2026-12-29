@@ -30,6 +30,50 @@ VIEW_COMPARE = "⚖️ 对比"
 VIEW_EVAL = "🧪 评测中心"
 VIEWS = (VIEW_OVERVIEW, VIEW_CHAT, VIEW_BRIEFING, VIEW_WHATIF, VIEW_COMPARE, VIEW_EVAL)
 
+TEST_TASKS: tuple[dict, ...] = (
+    {
+        "view": VIEW_OVERVIEW,
+        "step": "第 1 步 / 共 4 步",
+        "short": "看总览，找风险",
+        "goal": (
+            "先不要急着点其他页面。花约 30 秒看这个首页，然后心里回答："
+            "**如果只能向负责人汇报一个最值得关注的风险，你会选哪个？**"
+        ),
+        "hint": "不用看懂所有图表；先凭第一感觉记住一个『高风险场景』（例如某个区域 × 时段 × 车型）。",
+    },
+    {
+        "view": VIEW_CHAT,
+        "step": "第 2 步 / 共 4 步",
+        "short": "让 AI 查一个问题，并继续追问",
+        "goal": (
+            "点下面推荐的蓝色问题按钮（也可以自己输入问题），等 AI 回答完；"
+            "再从回答下方点一次「继续追问」。"
+        ),
+        "hint": "你不需要会分析，按平时用 AI 的方式试就行；AI 回答里的 SQL/轨迹可以忽略。",
+    },
+    {
+        "view": VIEW_BRIEFING,
+        "step": "第 3 步 / 共 4 步",
+        "short": "看近 7 天简报",
+        "goal": (
+            "往下看这份自动生成的简报：找 2–3 个你愿意汇报的发现，"
+            "同时留意：哪些话只是相关性或假设，不能直接当承诺？"
+        ),
+        "hint": "这一页不用提问；重点看结论、试验方向和「数据局限与口径说明」。",
+    },
+    {
+        "view": VIEW_WHATIF,
+        "step": "第 4 步 / 共 4 步",
+        "short": "试算把取消率降到 12%",
+        "goal": (
+            "保持默认场景（机场 · 晚上 18–23 点 · 特惠车），"
+            "把「目标取消率」调到 **12%**，看系统算出的少取消单数和新增成交额。"
+        ),
+        "hint": "想一想：这个数字能直接当作收益承诺吗？下一页问卷会问你的理解。",
+    },
+)
+TEST_TASK_VIEWS = tuple(task["view"] for task in TEST_TASKS)
+
 
 def _query_flag(name: str) -> bool:
     value = st.query_params.get(name, "")
@@ -320,13 +364,14 @@ def _render_overview() -> None:
     )
     _render_kpi_row(overview)
 
-    c1, c2, c3 = st.columns(3)
-    if c1.button("🧾 生成近 7 天运营简报", type="primary", width="stretch", key="go_briefing"):
-        _go(VIEW_BRIEFING)
-    if c2.button("⚗️ 打开 What-if 试算", width="stretch", key="go_whatif"):
-        _go(VIEW_WHATIF)
-    if c3.button("💬 去场景问题库提问", width="stretch", key="go_chat"):
-        _go(VIEW_CHAT)
+    if not TEST_MODE:
+        c1, c2, c3 = st.columns(3)
+        if c1.button("🧾 生成近 7 天运营简报", type="primary", width="stretch", key="go_briefing"):
+            _go(VIEW_BRIEFING)
+        if c2.button("⚗️ 打开 What-if 试算", width="stretch", key="go_whatif"):
+            _go(VIEW_WHATIF)
+        if c3.button("💬 去场景问题库提问", width="stretch", key="go_chat"):
+            _go(VIEW_CHAT)
 
     st.divider()
     risks = an.top_risk_segments(frame, min_orders=30, top_n=3)
@@ -336,9 +381,10 @@ def _render_overview() -> None:
             f"按 区域 × 时段 × 车型 分组，按“比整体取消率高多少个百分点”排序。"
             f"整体取消率 {overview['overall']['cancel_rate']:.2f}%。"
         )
-        columns = st.columns(len(risks))
-        for index, (column, risk) in enumerate(zip(columns, risks)):
-            with column.container(border=True):
+        columns = None if TEST_MODE else st.columns(len(risks))
+        for index, risk in enumerate(risks):
+            box = st.container(border=True) if columns is None else columns[index].container(border=True)
+            with box:
                 st.markdown(f"**{risk['label']}**")
                 st.metric(
                     "取消率",
@@ -501,22 +547,39 @@ def _render_whatif() -> None:
     bands = [an.ALL] + list(an.BAND_LABELS)
     car_types = [an.ALL] + sorted(frame["car_type"].dropna().unique().tolist())
 
-    c1, c2, c3 = st.columns(3)
-    region = c1.selectbox(
-        "区域", options=regions,
-        index=regions.index("机场") if "机场" in regions else 0,
-        key="whatif_region",
-    )
-    band = c2.selectbox(
-        "时段", options=bands,
-        index=bands.index("晚上 18–23 点") if "晚上 18–23 点" in bands else 0,
-        key="whatif_band",
-    )
-    car_type = c3.selectbox(
-        "车型", options=car_types,
-        index=car_types.index("特惠车") if "特惠车" in car_types else 0,
-        key="whatif_car_type",
-    )
+    if TEST_MODE:
+        region = st.selectbox(
+            "区域", options=regions,
+            index=regions.index("机场") if "机场" in regions else 0,
+            key="whatif_region",
+        )
+        band = st.selectbox(
+            "时段", options=bands,
+            index=bands.index("晚上 18–23 点") if "晚上 18–23 点" in bands else 0,
+            key="whatif_band",
+        )
+        car_type = st.selectbox(
+            "车型", options=car_types,
+            index=car_types.index("特惠车") if "特惠车" in car_types else 0,
+            key="whatif_car_type",
+        )
+    else:
+        c1, c2, c3 = st.columns(3)
+        region = c1.selectbox(
+            "区域", options=regions,
+            index=regions.index("机场") if "机场" in regions else 0,
+            key="whatif_region",
+        )
+        band = c2.selectbox(
+            "时段", options=bands,
+            index=bands.index("晚上 18–23 点") if "晚上 18–23 点" in bands else 0,
+            key="whatif_band",
+        )
+        car_type = c3.selectbox(
+            "车型", options=car_types,
+            index=car_types.index("特惠车") if "特惠车" in car_types else 0,
+            key="whatif_car_type",
+        )
 
     baseline = an.whatif_baseline(
         frame, region=region, band=band, car_type=car_type
@@ -545,13 +608,18 @@ def _render_whatif() -> None:
 
     if baseline["cancel_rate"] > 0:
         default_target = round(max(0.0, baseline["cancel_rate"] - 3.0), 2)
+        slider_key = f"whatif_target_{region}_{band}_{car_type}"
+        if TEST_MODE and baseline["cancel_rate"] >= 12.0:
+            if st.button("手机不好拖？点这里直接设为 12%", key="ut_set_whatif_12"):
+                st.session_state[slider_key] = 12.0
+                st.rerun()
         target = st.slider(
             "假设目标取消率（%）",
             min_value=0.0,
             max_value=float(round(baseline["cancel_rate"], 2)),
             value=float(default_target),
             step=0.1,
-            key=f"whatif_target_{region}_{band}_{car_type}",
+            key=slider_key,
             help="拖动滑块设定一个假设的取消率目标；系统按当前样本量做加减法。",
         )
     else:
@@ -729,15 +797,29 @@ def _render_eval_center() -> None:
 
 def _render_chat() -> None:
     st.subheader("对话分析")
-    st.caption(
-        f"左侧 {QUESTION_COUNT} 个场景问题；每次回答后会有 3 个动态追问。"
-        "回答会显示 SQL、检索依据、数字核验和可展开的执行轨迹。"
-    )
-    if not st.session_state.get("agent_messages"):
-        st.info(
-            "可以从左侧选一个场景问题开始，也可以直接输入自己的问题。"
-            "试试：“机场晚高峰特惠车取消率偏高，下一步应该怎么查？”"
+    if TEST_MODE:
+        st.caption("用自然语言问这份模拟运营数据。每次回答后会出现 3 个「继续追问」，点一个就行。")
+    else:
+        st.caption(
+            f"左侧 {QUESTION_COUNT} 个场景问题；每次回答后会有 3 个动态追问。"
+            "回答会显示 SQL、检索依据、数字核验和可展开的执行轨迹。"
         )
+    if not st.session_state.get("agent_messages"):
+        if TEST_MODE:
+            st.markdown("**不知道问什么？点下面这个推荐问题开始：**")
+            if st.button(
+                "机场晚高峰特惠车取消率偏高，下一步应该怎么查？",
+                type="primary",
+                width="stretch",
+                key="ut_recommended_question",
+            ):
+                _ask("机场晚高峰特惠车取消率偏高，下一步应该怎么查？")
+            st.caption("等回答出来后，下面会出现「继续追问」按钮；点其中一个。也可以直接在底部输入框自己问。")
+        else:
+            st.info(
+                "可以从左侧选一个场景问题开始，也可以直接输入自己的问题。"
+                "试试：“机场晚高峰特惠车取消率偏高，下一步应该怎么查？”"
+            )
 
     for message_index, message in enumerate(st.session_state.get("agent_messages", [])):
         with st.chat_message(message["role"]):
@@ -762,21 +844,36 @@ def _render_chat() -> None:
 
 
 def _render_test_onboarding() -> None:
-    st.title("网约车运营分析工作台 · 用户体验测评")
-    st.caption("个人项目 · 模拟数据 · 约 15–20 分钟 · 匿名 · 没有标准答案")
+    st.title("帮我试用一个『网约车运营 AI 助手』")
+    st.caption("个人学生项目 · 模拟数据 · 约 15 分钟 · 手机可做 · 匿名")
+    st.markdown(
+        "**这是一个什么工具？**  \n"
+        "一个用聊天方式看网约车运营数据的小工具：能看订单和取消率、用自然语言问「为什么」、"
+        "看 7 天简报、试算「如果取消率降了会怎样」。数据是程序生成的模拟数据，"
+        "不是真实公司或平台数据；这不是要卖给你的产品，只是我的学生项目。"
+    )
+    st.markdown(
+        "**想请你做什么？**  \n"
+        "像第一次看到它的人一样，自己点一点，然后告诉我：哪里看得懂、哪里看不懂、哪里会让你误会。"
+        "**没有标准答案，不是考试**；你卡住、找不到、觉得多余的地方，正是我最想知道的。"
+    )
+    st.markdown(
+        "**流程和隐私：** 4 个小任务 + 最后 1 份小问卷，约 15 分钟。"
+        "只记录匿名编号（P001、P002…）、操作和评价；不收集姓名、手机号；随时可以关闭退出。"
+    )
     st.info(
-        "欢迎！这是一个模拟网约车运营的 AI 数据分析工作台。"
-        "请按你的真实感受操作，不用怕点错；过程会匿名记录操作和评价，"
-        "不会收集姓名、手机号。你可以随时关闭页面退出。"
+        "📱 手机或电脑都能做。**如果是在微信里点开链接，请先长按链接 → 复制 → 打开手机浏览器 → 粘贴访问**；"
+        "微信会拦截陌生网址，这不是链接坏了。打开后若长时间显示 CONNECTING，点浏览器刷新一次。"
     )
     with st.form("ut_onboarding"):
         consent = st.checkbox(
-            "我已了解：这是个人项目与模拟数据；本次测评会匿名记录操作、耗时和评价，仅用于改进产品。",
+            "我了解：这是个人学生项目 + 模拟数据；本次会匿名记录操作和评价，仅用于改进产品。",
             value=False,
         )
+        st.markdown("**填一下匿名背景（约 30 秒）**")
         identity = st.selectbox("你的身份", options=list(uts.BACKGROUND_OPTIONS["identity"]), key="ut_identity")
         major = st.text_input(
-            "专业 / 方向（可填大类，可不填）",
+            "专业 / 方向（选填，填大类即可）",
             key="ut_major",
             max_chars=40,
             placeholder="例如：数据科学 / 市场营销 / 计算机",
@@ -799,7 +896,7 @@ def _render_test_onboarding() -> None:
             horizontal=True,
             key="ut_seen_before",
         )
-        submitted = st.form_submit_button("开始测评", type="primary")
+        submitted = st.form_submit_button("同意并开始（约 15 分钟）", type="primary")
 
     if submitted:
         if not consent:
@@ -820,8 +917,9 @@ def _render_test_onboarding() -> None:
             st.caption(f"错误类型：{type(exc).__name__}")
             return
         st.session_state["ut_participant_id"] = pid
-        st.session_state["ut_stage"] = "workbench"
+        st.session_state["ut_stage"] = "intro"
         st.session_state["ut_views_seen"] = set()
+        st.session_state["ut_tasks_done"] = set()
         st.session_state["app_view"] = VIEW_OVERVIEW
         st.session_state["agent_messages"] = []
         try:
@@ -833,10 +931,122 @@ def _render_test_onboarding() -> None:
     st.caption("你只会得到一个匿名编号（P001、P002…）；不需要注册，也不会要求手机号或姓名。")
 
 
+def _render_test_intro() -> None:
+    pid = st.session_state.get("ut_participant_id", "")
+    st.title("接下来你要做的 4 个任务")
+    st.caption(f"匿名编号 {pid} · 约 15 分钟 · 数据为模拟数据 · 没有标准答案")
+    st.markdown(
+        "**这个工具一句话：** 把你想看的运营数据、想知道的「为什么」用自己的话问 AI，"
+        "它再去查数并给出结论。接下来不用背操作——每一步页面顶部都会写明现在要做什么。"
+    )
+    with st.container(border=True):
+        st.markdown(
+            "**按顺序做 4 步：**  \n"
+            "1. **看总览，找风险**（约 2 分钟）：第一眼觉得哪个风险最值得关注？  \n"
+            "2. **问 AI 一个问题，再追问一次**（约 4 分钟）：点推荐问题 → 等回答 → 点「继续追问」。  \n"
+            "3. **看近 7 天简报**（约 2 分钟）：找 2–3 个发现，留意哪些不能直接当承诺。  \n"
+            "4. **做一次 What-if 试算**（约 3 分钟）：把目标取消率调到 12%。  \n"
+            "5. **填测后问卷**（约 4 分钟）：做完 4 步会出现按钮。"
+        )
+    st.success(
+        "不用怕点错：没有标准答案，也不是考试。看不懂、找不到、觉得多余的地方，"
+        "请在最后问卷里直接说——那正是我想知道的。"
+    )
+    st.info(
+        "手机操作提示：每步看完点页面底部的蓝色「下一步」；"
+        "如果页面一直停在 CONNECTING，点浏览器的刷新按钮一次。"
+    )
+    if st.button("我准备好了，开始第 1 步 →", type="primary", width="stretch", key="ut_start_tasks"):
+        st.session_state["ut_stage"] = "workbench"
+        st.session_state["app_view"] = VIEW_OVERVIEW
+        st.session_state.setdefault("ut_tasks_done", set())
+        st.rerun()
+
+
+def _render_test_task_footer(task_index: int) -> None:
+    pid = st.session_state.get("ut_participant_id", "")
+    total = len(TEST_TASKS)
+    st.divider()
+    st.caption("没有标准答案；按你的真实感觉走。每步看完点下面的按钮进入下一步。")
+
+    def _advance() -> None:
+        done = set(st.session_state.get("ut_tasks_done", set()))
+        done.add(task_index)
+        st.session_state["ut_tasks_done"] = done
+        try:
+            ut.log_event(pid, "task_done", {"step": task_index + 1, "view": TEST_TASKS[task_index]["view"]})
+        except Exception:
+            pass
+        if task_index + 1 < total:
+            _go(TEST_TASKS[task_index + 1]["view"])
+        else:
+            st.session_state["ut_stage"] = "survey"
+            try:
+                ut.log_event(pid, "survey_opened")
+            except Exception:
+                pass
+            st.rerun()
+
+    if task_index == 0:
+        if st.button("✅ 我看完了，去第 2 步 →", type="primary", width="stretch", key="ut_next_0"):
+            _advance()
+    else:
+        previous, following = st.columns([1, 2])
+        if previous.button("← 上一步", width="stretch", key=f"ut_prev_{task_index}"):
+            _go(TEST_TASKS[task_index - 1]["view"])
+        next_label = (
+            "✅ 4 个任务都做完了，去填问卷 →"
+            if task_index + 1 == total
+            else f"✅ 我看完了，去第 {task_index + 2} 步 →"
+        )
+        if following.button(next_label, type="primary", width="stretch", key=f"ut_next_{task_index}"):
+            _advance()
+
+
+def _render_test_workbench() -> None:
+    pid = st.session_state.get("ut_participant_id", "")
+    view = st.session_state.get("app_view", VIEW_OVERVIEW)
+    if view not in TEST_TASK_VIEWS:
+        st.session_state["app_view"] = VIEW_OVERVIEW
+        st.rerun()
+
+    task_index = TEST_TASK_VIEWS.index(view)
+    task = TEST_TASKS[task_index]
+    done = set(st.session_state.get("ut_tasks_done", set()))
+    seen = st.session_state.setdefault("ut_views_seen", set())
+    if view not in seen:
+        seen.add(view)
+        try:
+            ut.log_event(pid, "view_opened", {"view": view})
+        except Exception:
+            pass
+
+    st.markdown("### 🧪 网约车运营分析工作台 · 手机体验测评")
+    st.caption(f"匿名编号 {pid} · 约 15 分钟 · 数据为模拟数据 · 没有标准答案")
+    st.progress(len(done) / len(TEST_TASKS))
+    st.caption(f"已完成 {len(done)} / {len(TEST_TASKS)} 个任务 · 当前：{task['step']}")
+    with st.container(border=True):
+        st.markdown(f"### {task['step']} · {task['short']}")
+        st.markdown(task["goal"])
+        st.caption(task["hint"])
+    st.divider()
+
+    if view == VIEW_OVERVIEW:
+        _render_overview()
+    elif view == VIEW_CHAT:
+        _render_chat()
+    elif view == VIEW_BRIEFING:
+        _render_briefing()
+    elif view == VIEW_WHATIF:
+        _render_whatif()
+    _render_test_task_footer(task_index)
+
+
 def _render_test_survey() -> None:
     pid = st.session_state.get("ut_participant_id", "")
-    st.title("测后问卷")
+    st.title("最后一步：测后问卷")
     st.caption(f"匿名编号 {pid} · 约 5 分钟 · 按真实感受作答即可，提交后不能修改。")
+    st.info("不是考试；没有标准答案。不会的题直接选「不确定」，看不懂/找不到的地方在开放题里直说就好。")
     st.markdown("#### 一、体验评价（1 = 非常不同意，5 = 非常同意）")
     with st.form("ut_survey"):
         likert: dict[str, int | None] = {}
@@ -873,7 +1083,7 @@ def _render_test_survey() -> None:
         confusing = st.text_area("哪一部分让你犹豫、困惑，或者觉得多余？", key="ut_confusing")
         one_change = st.text_area("如果只能改一件事，你会改什么？", key="ut_one_change")
         extra = st.text_area("还有什么想告诉我的？", key="ut_extra")
-        submitted = st.form_submit_button("提交测评", type="primary")
+        submitted = st.form_submit_button("提交问卷（完成后结束）", type="primary")
 
     if submitted:
         missing = []
@@ -931,10 +1141,10 @@ def _render_test_survey() -> None:
 
 def _render_test_done() -> None:
     pid = st.session_state.get("ut_participant_id", "")
-    st.title("谢谢参与！")
-    st.success("你的测评已经提交成功。")
+    st.title("谢谢你帮忙！")
+    st.success("你的测评已经提交成功，问卷写完了。")
     st.markdown(f"匿名编号：**{pid}**")
-    st.caption("可以关闭这个页面了。如果愿意，也可以把链接转给其他同学。")
+    st.caption("现在可以关闭这个页面了；不需要再做其他操作。")
     st.balloons()
 
 
@@ -1032,6 +1242,22 @@ def _render_admin() -> None:
         f"提问人数：{len(asked_people)}；提问总数：{len(question_events)}；"
         f"动态追问次数：{followup_count}"
     )
+    task_people: dict[int, set[str]] = {}
+    survey_opened_people: set[str] = set()
+    for item in events:
+        if item["event"] == "task_done":
+            step = item["payload"].get("step")
+            if isinstance(step, int):
+                task_people.setdefault(step, set()).add(item["participant_id"])
+        elif item["event"] == "survey_opened":
+            survey_opened_people.add(item["participant_id"])
+    if task_people:
+        st.caption(
+            "任务确认人数："
+            + "；".join(f"第 {step} 步 {len(task_people[step])} 人" for step in sorted(task_people))
+        )
+    if survey_opened_people:
+        st.caption(f"打开过问卷的人数：{len(survey_opened_people)}")
 
     st.markdown("#### 参与者背景")
     background_rows = []
@@ -1107,47 +1333,23 @@ if TEST_MODE:
     if not st.session_state.get("ut_participant_id"):
         _render_test_onboarding()
         st.stop()
-    st.session_state.setdefault("ut_stage", "workbench")
+    st.session_state.setdefault("ut_stage", "intro")
+    if st.session_state["ut_stage"] == "intro":
+        _render_test_intro()
+        st.stop()
     if st.session_state["ut_stage"] == "survey":
         _render_test_survey()
         st.stop()
     if st.session_state["ut_stage"] == "done":
         _render_test_done()
         st.stop()
+    _render_test_workbench()
+    st.stop()
 
 
 with st.sidebar:
-    if TEST_MODE and st.session_state.get("ut_participant_id"):
-        pid = st.session_state["ut_participant_id"]
-        st.success(f"测评模式 · 匿名编号 {pid}")
-        st.markdown(
-            "**请完成 4 个任务**  \n"
-            "1. 运营总览：找出最值得关注的风险  \n"
-            "2. 对话分析：用问题库提一个诊断问题，并点一次「继续追问」  \n"
-            "3. 一键简报：生成并看结论与局限  \n"
-            "4. What-if：把目标取消率调到 12%，看结果和假设说明  \n"
-            "完成后点下面按钮填问卷。"
-        )
-        if st.button("📝 填写测评问卷", type="primary", width="stretch", key="ut_open_survey"):
-            st.session_state["ut_stage"] = "survey"
-            try:
-                ut.log_event(pid, "survey_opened")
-            except Exception:
-                pass
-            st.rerun()
-        st.caption("先不要刷新页面；如果刷新后出现新的编号，请联系我合并。")
-        st.divider()
-
     st.markdown("### 工作台")
     view = st.radio("页面", VIEWS, key="app_view", label_visibility="collapsed")
-    if TEST_MODE and st.session_state.get("ut_participant_id"):
-        seen = st.session_state.setdefault("ut_views_seen", set())
-        if view not in seen:
-            seen.add(view)
-            try:
-                ut.log_event(st.session_state["ut_participant_id"], "view_opened", {"view": view})
-            except Exception:
-                pass
     st.divider()
     st.markdown("### 多轮会话")
     st.caption("同一会话记住最近 3 轮；可以直接问“那快车呢？”")
